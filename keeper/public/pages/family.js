@@ -8,7 +8,7 @@ import { date, DAY } from '../lib/time.js'
 import { ask, icon, isPhone, say, still } from '../lib/ui.js'
 import { html } from '../lib/view.js'
 import { called, face, heading, inWords, noteTold, noteWaiting, nowOf } from './family-parts.js'
-import { glass, labPage } from './lab-parts.js'
+import { around, glass, labPage } from './lab-parts.js'
 import { cap, count, GENES, list } from './mix-parts.js'
 
 const quiet = (p) => p.catch((err) => { if (err.status === 401 || err.name === 'AbortError') throw err; return null })
@@ -84,7 +84,7 @@ function chosenOf(cx) {
 }
 
 export default {
-  css: true, every: 30_000,
+  css: true, around: around('family'), every: 30_000,
   async load(cx) { const lives = cx.data?.lives; await noteWaiting(); cx.data = { people: (await get('/family', cx.signal)).people, lives }; void lastWords(cx); return cx.data },
   turn(cx) { if (cx.data?.people) void lastWords(cx) },
   view(cx) {

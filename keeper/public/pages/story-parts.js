@@ -7,7 +7,7 @@ import { html } from '../lib/view.js'
 
 export const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 /** The four views of Story. at: 'story', 'wake' or 'said'; its whiteboard, where the page it once made for itself lies too, is a page of its own. */
-export const tabs = (cx, at) => html`<div class="stt">${views([['story', 'Projects'], ['wake', 'Days'], ['whiteboards', 'Whiteboard'], ['said', 'Said vs did']].map(([name, text]) => ({ name: text, to: name === 'whiteboards' ? cx.href(name, { sub: ['own', cx.id] }) : cx.href(name), on: name === at })), 'Story')}</div>`
+export const tabs = (cx, at) => html`<div class="stt">${views([['story', 'Projects'], ['wake', 'Days'], ['whiteboards', 'Whiteboard'], ['said', 'Said vs did']].map(([name, text]) => ({ name: text, to: name === 'whiteboards' ? cx.href(name, { sub: ['own', cx.id] }) : cx.href(name), on: name === at })), 'Story', true)}</div>`
 
 /** The last thing it wrote or said, for under the title. */
 const lately = () => house.now?.voice?.text ?? house.now?.wake?.note ?? ''
@@ -18,11 +18,13 @@ export const number = ({ n, text, on = false, press, colour }) => {
 }
 /** A page of Story: on a wide window three columns, where the first never moves; on a phone one under the other.
  *  low: on a phone the numbers stand under the rest. */
-export function frame(cx, { at, numbers, help = '', main, side = '', low = false, wide = 360 }) {
+export function frame(cx, { at, numbers = '', help = '', main, side = '', low = false, wide = 360 }) {
   const name = nameOf(cx.creature), line = lately(), three = html`<div class="stn">${numbers}</div>`
   if (isPhone()) return html`${band({ title: `${name}’s story`, line: line && html`<span class="sf cl">${line}</span>`, who: cx.creature, right: tabs(cx, at) })}<div class="mainx stm">${numbers && !low ? three : ''}${main}${side}${numbers && low ? three : ''}</div>`
-  return html`<div class="stg" style=${`--w:${wide}px`}><section class="stl"><h1>${name}’s story</h1><p class="stw sf cl">${line}</p>${tabs(cx, at)}${three}<p class="sm sth">${help}</p></section>${main}${side}</div>`
+  return html`<div class="stg" style=${`--w:${wide}px`}><section class="stl"><h1 data-still>${name}’s story</h1><p class="stw sf cl" data-still>${line}</p>${tabs(cx, at)}${numbers ? three : ''}<p class="sm sth">${help}</p></section>${main}${side}</div>`
 }
+/** What stands around a page of Story that is on its way (`around` of a page, see app.js). */
+export const around = (at) => (cx, body) => (isPhone() ? body : frame(cx, { at, main: html`<section>${body}</section>` }))
 
 /** "today", "yesterday", "4 days ago", "3 Dec" */
 export function daysAgo(ms, now = Date.now()) {

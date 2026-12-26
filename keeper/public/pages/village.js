@@ -5,7 +5,7 @@ import { byId, nameOf, refresh } from '../lib/house.js'
 import { did, icon, isPhone, pick, toggle } from '../lib/ui.js'
 import { html, raw } from '../lib/view.js'
 import { again, away, found, held, isOver, looks, others, runTo, stopIt } from './experiments.js'
-import { anew, begin, brainOf, brainPick, brains, coming, head, here, labPage, noBrain, note, paced, soon, turned } from './lab-parts.js'
+import { anew, around, begin, brainOf, brainPick, brains, coming, head, here, labPage, noBrain, note, paced, soon, turned } from './lab-parts.js'
 import { whos } from './who-pick.js'
 
 const isRun = (cx) => /^\d{1,9}$/.test(cx.sub[0] ?? '')
@@ -13,7 +13,7 @@ const PARTS = { morning: 'morning', noon: 'noon', evening: 'evening' }
 const STUFF = { well: 'water', kitchen: 'food', market: 'bread', chat: 'credits' }
 
 export default {
-  css: true, every: 1500, turn(cx) { clearTimeout(cx.state.timer); turned(cx) },
+  css: true, around: around('experiments'), every: 1500, turn(cx) { clearTimeout(cx.state.timer); turned(cx) },
   load: (cx) => paced(cx, async () => {
     if (isRun(cx)) { const run = await get(`/experiments/${cx.sub[0]}`, cx.signal); if (run.kind === 'task') cx.go('experiments', { sub: String(run.id) }); return { run } }
     const [{ runs, form }, models] = await Promise.all([get('/experiments', cx.signal), cx.data?.models ?? brains(cx.signal)])

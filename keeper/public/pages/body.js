@@ -7,7 +7,7 @@ import { date } from '../lib/time.js'
 import { dialog, icon, isPhone, slider } from '../lib/ui.js'
 import { html } from '../lib/view.js'
 import { change, timeField, zoneHere } from './jobs-parts.js'
-import { bodyWords, command, GLOWS, head, isHere, over, quiet, shapeOf, SIDES } from './versions-parts.js'
+import { around, bodyWords, command, GLOWS, head, isHere, over, quiet, shapeOf, SIDES } from './versions-parts.js'
 
 const PART = { sign: 'first sign', shape: 'shape', second: 'second sign', glow: 'glow' }, NONE = { sign: null, shape: null, second: null, glow: null }
 const what = (c) => (c.what === 'back' ? 'It went back to the body of an older version.' : c.what === 'mixed' ? 'It got this look in a mix.' : c.what === 'glow' ? `It began to glow like a ${GLOWS[c.to][0].toLowerCase()}.` : c.what === 'shape' ? `It grew like ${shapeOf(c.to)}.` : `It grew ${SIDES[c.to].sign}.`)
@@ -59,7 +59,7 @@ async function more(cx, side) {
 }
 
 export default {
-  css: true, every: 60_000,
+  css: true, around, every: 60_000,
   async load(cx) {
     if (cx.creature && !cx.creature.alive) return {}
     const c = of(cx.id), [r, now] = await Promise.all([c.get('/evolution', cx.signal), quiet(c.get('/now', cx.signal))])

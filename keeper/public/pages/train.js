@@ -6,7 +6,7 @@ import { empty } from '../lib/parts.js'
 import { when } from '../lib/time.js'
 import { ask, did, icon } from '../lib/ui.js'
 import { html, raw } from '../lib/view.js'
-import { anew, begin, brainOf, brainPick, brains, coming, head, here, labPage, lamps, noBrain, note, paced, soon, turned } from './lab-parts.js'
+import { anew, around, begin, brainOf, brainPick, brains, coming, head, here, labPage, lamps, noBrain, note, paced, soon, turned } from './lab-parts.js'
 import { whos } from './who-pick.js'
 
 const HILLS = raw('<svg aria-hidden="true" class="tr-hl" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 14Q22 2 46 12T100 8V40H0z" fill="rgb(38,34,70)"></path><path d="M0 24Q30 14 58 22T100 20V40H0z" fill="rgb(24,24,48)"></path></svg>')
@@ -30,7 +30,7 @@ const nm = (r) => nameOf(byId(r.creature ?? r.of?.[0])) || r.who?.[0]?.name || '
 const newest = (l) => [...l].sort((a, b) => b.at - a.at)
 
 export default {
-  css: true, every: 1500, turn: turned,
+  css: true, around: around('train'), every: 1500, turn: turned,
   load: (cx) => paced(cx, async () => {
     if (isRun(cx)) return { run: (await get(`/trials/${cx.sub[0]}`, cx.signal)).run }
     const had = cx.data?.full ?? new Map(), [{ runs, tests: all }, models, shown] = await Promise.all([get('/trials', cx.signal), cx.data?.models ?? brains(cx.signal), cx.data?.shown ?? get('/trials/progress', cx.signal).catch(() => null)]), tests = all.filter((t) => t.more >= PRACTICE)

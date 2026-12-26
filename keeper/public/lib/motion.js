@@ -96,7 +96,18 @@ export async function slide(from, to, dir) {
   await Promise.race([come.finished.catch(() => {}), new Promise((r) => { setTimeout(r, MS + 300) })])
   gone.cancel()
 }
-/** What changed inside a frame that stays comes up a little; the frame itself doesn't move. */
-export const swap = (els) => { if (!still() && !document.hidden) for (const el of els) el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
+// Pages that share a frame mark with data-still what stays when one follows the other: a list, a title, tabs.
+const STILL = '[data-still]', holds = (n) => n.nodeType === 1 && n.querySelector(STILL)
+const strip = (el) => { for (const n of [...el.childNodes]) { if (n.nodeType === 1 && n.matches(STILL)) continue; if (holds(n)) strip(n); else n.remove() } }
+const moving = (el) => [...el.children].flatMap((n) => (n.matches(STILL) ? [] : holds(n) ? moving(n) : [n]))
+/** Hands what stays from the page `from` to the page `to`, before that one is drawn. False when there is nothing. */
+export function keepStill(from, to) {
+  if (!holds(from)) return false
+  strip(from)
+  to.append(...from.childNodes)
+  return true
+}
+/** What changed around the parts that stay comes up a little. */
+export const swap = (page) => { if (!still() && !document.hidden) for (const el of moving(page)) el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
 /** The first page of all comes up piece by piece. */
 export const arrive = (body) => { if (!still()) [...body.children].slice(0, 6).forEach((el, i) => el.animate([{ opacity: 0.2, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: i * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })) }

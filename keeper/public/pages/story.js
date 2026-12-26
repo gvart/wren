@@ -5,7 +5,7 @@ import { menuFor } from '../lib/menu.js'
 import { DAY } from '../lib/time.js'
 import { icon, isPhone } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { byUse, daysAgo, fileAt, frame, isUp, kindOf, number, some } from './story-parts.js'
+import { around, byUse, daysAgo, fileAt, frame, isUp, kindOf, number, some } from './story-parts.js'
 
 const STATES = { working: { sign: '●', word: 'working on it', colour: 'var(--acc)' }, done: { sign: '✓', word: 'done', colour: 'var(--ok)' }, dropped: { sign: '–', word: 'dropped', colour: 'var(--t3)' }, quiet: { sign: '○', word: 'not touched lately', colour: 'var(--t3)' } }
 const stateOf = (p) => STATES[p.state] ?? STATES.quiet
@@ -68,7 +68,7 @@ let page = null
 menuFor('project', (el) => { const cx = page, p = cx && all(cx).find((x) => x.id === el.dataset.id); return p && { title: p.title, items: [{ icon: 'file', text: 'Open its files', key: 'o', do: () => cx.go('files', { sub: p.id }) }, ...(cx.creature?.alive ? [{ icon: 'talk', text: 'Ask about it', key: 'a', do: () => cx.talkTo({ creature: cx.id, about: p.title }) }] : []), ...(p.wakes.length ? [{ icon: 'day', text: 'The last time it worked on it', key: 'l', do: () => cx.go('wake', { sub: p.wakes.at(-1).id }) }] : [])] } })
 
 export default {
-  css: true, every: 30_000,
+  css: true, every: 30_000, around: around('story'),
   async load(cx) {
     const [{ projects }, team] = await Promise.all([of(cx.id).get('/projects', cx.signal), get('/team-projects', cx.signal).catch((err) => { if (err.status === 401 || err.name === 'AbortError') throw err; return null })]), was = cx.data
     cx.data = { projects: projects.sort((a, b) => b.lastAt - a.lastAt), team: (team?.projects ?? []).filter((p) => p.team.some((x) => String(x.id) === String(cx.id))) }

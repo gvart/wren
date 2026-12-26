@@ -7,7 +7,7 @@ import { nameOf } from '../lib/house.js'
 import { empty } from '../lib/parts.js'
 import { icon, isPhone, pick } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { at, count, dot, follow, goBack, head, isHere, labels, nameIt, nature, NOW, over, places, quiet, sure, wayOf } from './versions-parts.js'
+import { around, at, count, dot, follow, goBack, head, isHere, labels, nameIt, nature, NOW, over, places, quiet, sure, wayOf } from './versions-parts.js'
 
 const GROUPS = [['belief', 'Beliefs'], ['skill', 'Skills'], ['preference', 'What it likes'], ['question', 'Questions'], ['project', 'Projects'], ['person', 'People']], FIRST = 12
 const GOAL = { active: 'Working on it', done: 'Reached', dropped: 'Let go', paused: 'Set aside' }
@@ -57,7 +57,7 @@ const choose = (cx) => {
 const side = (cx, id) => (id === NOW ? String(cx.id) : `${cx.id}@${id}`)
 
 export default {
-  css: true,
+  css: true, around,
   async load(cx) {
     if (cx.creature && !cx.creature.alive) return {}
     const c = of(cx.id), v = await c.get('/versions', cx.signal), s = sides(cx, v.versions)

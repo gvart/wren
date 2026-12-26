@@ -6,7 +6,7 @@ import { empty } from '../lib/parts.js'
 import { clock, date } from '../lib/time.js'
 import { dialog, did, icon, pick } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { begin, brainOf, brainPick, brains, chips, head, here, labPage, noBrain, note } from './lab-parts.js'
+import { around, begin, brainOf, brainPick, brains, chips, head, here, labPage, noBrain, note } from './lab-parts.js'
 import { whos } from './who-pick.js'
 
 const RUNS = 6, RIGHT = 0.7
@@ -20,7 +20,7 @@ const stateOf = (l) => (!l.length || l.every((x) => x === null) ? 'open' : l.eve
 const SAYS = { open: 'still open', right: 'right every time', sometimes: 'right only sometimes', wrong: 'wrong' }
 
 export default {
-  css: true, every: 4000,
+  css: true, around: around('tests'), every: 4000,
   async load(cx) {
     const had = cx.data?.full ?? new Map(), [{ runs, benches }, models] = await Promise.all([get('/trials', cx.signal), cx.data?.models ?? brains(cx.signal)])
     const mine = runs.filter((r) => r.kind === 'bench').sort((a, b) => b.at - a.at).slice(0, RUNS)
