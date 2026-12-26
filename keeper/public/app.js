@@ -6,10 +6,11 @@ import { choose, chosen, house, living, nameOf, onHouse, refresh, start, stop, u
 import { has, hiddenBy, onFeatures, saveFeatures, features } from './lib/features.js'
 import { initLook, onLook, size } from './lib/look.js'
 import { initMenu, menuFor } from './lib/menu.js'
-import { arrive, GOO, LAYER, liquid, slide } from './lib/motion.js'
+import { arrive, GOO, LAYER, liquid, slide, swap } from './lib/motion.js'
 import { did, icon, initUi, isPhone, keepFocus, say } from './lib/ui.js'
 import { draw, html } from './lib/view.js'
 import { initEdge, showEdge, talkTo } from './edge.js'
+import { framed, inside, keepFrame } from './pages/app-frame.js'
 import { href, moved, read } from './routes.js'
 import { initSearch, searchButton } from './search.js'
 
@@ -96,8 +97,8 @@ function contextOf(p) {
 }
 function paint(p) {
   if (p !== here || !p.el.isConnected) return
-  const { mod, cx } = p
-  keepFocus(p.el, () => draw(p.el, !p.asked && mod.load ? (p.slow ? Wait() : '') : cx.error && cx.data === null ? Broken(cx.error, () => fetchFor(p)) : html`${cx.error || house.offline ? html`<div class="stale" role="status">Evoflock doesn’t answer. This is how it was.<button type="button" class="tx" onclick=${() => { void refresh(); void fetchFor(p) }}>Try again</button></div>` : ''}${mod.view(cx)}`))
+  const { mod, cx } = p, put = (what) => (p.route.frame ? framed(cx, what) : what)
+  keepFocus(p.el, () => draw(p.el, !p.asked && mod.load ? (p.slow ? put(Wait()) : '') : cx.error && cx.data === null ? put(Broken(cx.error, () => fetchFor(p))) : html`${cx.error || house.offline ? html`<div class="stale" role="status">Evoflock doesn’t answer. This is how it was.<button type="button" class="tx" onclick=${() => { void refresh(); void fetchFor(p) }}>Try again</button></div>` : ''}${mod.view(cx)}`))
   mod.drawn?.(cx)
   longer(cx.el)
 }
@@ -162,6 +163,8 @@ async function show(p, instead) {
   el.style.visibility = 'hidden'
   dress(p?.route.name, !old)
   $('page').append(el)
+  // the next page of the same frame: its list stays as it is, and the page of before is gone at once
+  const stays = !!old && !!was && !!p?.route.frame && was.route.frame === p.route.frame && was.id === p.id && keepFrame(old, el)
   if (p) { paint(p); p.mod.enter?.(p.cx) } else draw(el, instead)
   el.scrollTop = (p && scrolled.get(location.hash)) || 0
   document.title = `${p ? [p.route.title, p.route.creature ? nameOf(p.cx.creature) : ''].filter(Boolean).join(', ') : 'Not found'} · Evoflock`
@@ -169,7 +172,7 @@ async function show(p, instead) {
   drawMenu(); showEdge(!bare() && p?.route.menu !== 'talk')
   const h = el.querySelector('h1') ?? el
   h.tabIndex = -1; el.style.visibility = ''; h.focus({ preventScroll: true })
-  if (old) { old.inert = true; await slide(old, el, (p?.route.at ?? 0) >= (was?.route.at ?? 0) ? 1 : -1); old.remove() } else arrive(el)
+  if (stays) { old.remove(); swap(inside(el)) } else if (old) { old.inert = true; await slide(old, el, (p?.route.at ?? 0) >= (was?.route.at ?? 0) ? 1 : -1); old.remove() } else arrive(el)
   for (const x of [...$('page').children]) if (x !== $('page').lastElementChild) x.remove()
   if (here === (p ?? null)) dress(p?.route.name, true)
 }

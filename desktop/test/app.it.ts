@@ -111,6 +111,31 @@ test('the window shows the observatory; its page gets none of the app’s own br
   await shot(p, 'window')
 })
 
+test('the window has one size: no zoom in the menu, by keys, wheel or pinch, and a size of an older version is taken back', async () => {
+  const p = await page(w.base)
+  const roles = await app.evaluate(({ Menu }) => { const all = (m: Electron.Menu): string[] => m.items.flatMap((i) => [String(i.role ?? ''), ...(i.submenu ? all(i.submenu) : [])]); return all(Menu.getApplicationMenu()!) })
+  assert.deepEqual(roles.filter((r) => /zoom(in|out)|resetzoom/i.test(r)), [])
+  const size = () => p.evaluate(() => [devicePixelRatio, innerWidth, visualViewport!.scale])
+  const send = (what: 'keys' | 'wheel' | 'level') => app.evaluate(async ({ BrowserWindow }, [base, how]) => {
+    const wc = BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().startsWith(base!))!.webContents
+    if (how === 'level') wc.setZoomLevel(2)
+    if (how === 'keys') for (const keyCode of ['=', '+', '-']) for (const type of ['keyDown', 'keyUp'] as const) wc.sendInputEvent({ type, keyCode, modifiers: ['control'] })
+    if (how === 'wheel') wc.sendInputEvent({ type: 'mouseWheel', x: 300, y: 300, deltaX: 0, deltaY: 120, modifiers: ['control'] })
+    await new Promise((r) => setTimeout(r, 300))
+  }, [w.base, what])
+  const before = await size()
+  await send('keys'); await send('wheel')
+  const cdp = await p.context().newCDPSession(p)
+  await cdp.send('Input.synthesizePinchGesture', { x: 300, y: 300, scaleFactor: 2 })
+  assert.deepEqual(await size(), before)
+  // the size that an older version kept for this address
+  await send('level')
+  assert.notDeepEqual(await size(), before)
+  await p.reload()
+  await p.waitForSelector('#page h1')
+  await until('it has its size again', async () => JSON.stringify(await size()) === JSON.stringify(before))
+})
+
 test('the page can’t be led elsewhere: other addresses go to the person’s browser, and only web ones', async () => {
   const p = await page(w.base)
   await app.evaluate(({ shell }) => { const g = globalThis as unknown as { opened: string[] }; g.opened = []; shell.openExternal = async (u) => { g.opened.push(u) } })

@@ -5,9 +5,11 @@
 import { house } from './lib/house.js'
 
 const page = (name, title, menu, at, more = {}) => ({ name, title, menu, at, css: null, load: () => import(`./pages/${name}.js`), ...more })
+/** Pages with the same `frame` stand in the same one (pages/app-frame.js): going from one to the other changes only what is inside. */
+const SETTINGS = { frame: 'settings' }, ITS_SETTINGS = { frame: 'own' }
 /** `menu`: the entry that is marked while it is open. `at`: how far along it is; a page further on comes in from the right. */
 const own = [
-  page('home', '', 'home', 0), page('life', 'Its life', 'home', 10), page('day', 'Its day', 'home', 20), page('limits', 'Its settings', 'own', 345), page('controls', 'What it may do', 'own', 346), page('steady', 'How steady it is', 'own', 347),
+  page('home', '', 'home', 0), page('life', 'Its life', 'home', 10), page('day', 'Its day', 'home', 20), page('limits', 'Its settings', 'own', 345, ITS_SETTINGS), page('controls', 'What it may do', 'own', 346, ITS_SETTINGS), page('steady', 'How steady it is', 'own', 347, ITS_SETTINGS),
   page('story', 'Story', 'story', 100), page('wake', 'One wake', 'story', 110), page('files', 'Its files', 'story', 120), page('canvas', 'Its canvas', 'story', 130), page('said', 'Said vs did', 'story', 140),
   page('mind', 'Mind', 'mind', 200), page('beliefs', 'What it believes', 'mind', 210), page('memories', 'Memories', 'mind', 220),
   page('versions', 'Versions', 'versions', 300), page('compare', 'Two versions', 'versions', 310), page('genome', 'Its genome', 'versions', 320), page('body', 'Its body', 'versions', 330), page('checkup', 'Check-up', 'versions', 340), page('practice', 'Practice', 'practice', 342),
@@ -20,8 +22,8 @@ const house_ = [
   page('train', 'Train', 'lab', 670), page('experiments', 'Experiments', 'lab', 680), page('village', 'Village', 'lab', 690), page('shared', 'Shared agents', 'lab', 694), page('agent', 'An agent from evoflock.com', 'lab', 695), page('pair', 'Two agents from evoflock.com', 'lab', 696),
   page('talk', 'Talk', 'talk', 700), page('boards', 'Boards', 'talk', 710), page('whiteboards', 'Whiteboards', 'whiteboards', 720),
   page('house', 'More', 'more', 790),
-  page('models', 'Models', 'settings', 820), page('connections', 'Connections', 'settings', 830), page('access', 'Access', 'settings', 835), page('computers', 'Environments', 'settings', 840), page('app', 'Settings', 'settings', 800), page('account', 'Evoflock account', 'settings', 847), page('phone', 'Your phone', 'settings', 845), page('features', 'Features', 'settings', 810), page('safety', 'Safety', 'settings', 850), page('costs', 'Costs', 'settings', 855),
-  page('backup', 'Backup', 'settings', 890), page('guide', 'Guide', 'settings', 900), page('arrive', 'Start from a backup', '', 955, { bare: true }), page('start', 'Welcome', '', 950, { bare: true }), page('birth', 'Wake one more', '', 960),
+  page('models', 'Models', 'settings', 820, SETTINGS), page('connections', 'Connections', 'settings', 830, SETTINGS), page('access', 'Access', 'settings', 835, SETTINGS), page('computers', 'Environments', 'settings', 840, SETTINGS), page('app', 'Settings', 'settings', 800, SETTINGS), page('account', 'Evoflock account', 'settings', 847, SETTINGS), page('phone', 'Your phone', 'settings', 845, SETTINGS), page('features', 'Features', 'settings', 810, SETTINGS), page('safety', 'Safety', 'settings', 850, SETTINGS), page('costs', 'Costs', 'settings', 855, SETTINGS),
+  page('backup', 'Backup', 'settings', 890, SETTINGS), page('guide', 'Guide', 'settings', 900), page('arrive', 'Start from a backup', '', 955, { bare: true }), page('start', 'Welcome', '', 950, { bare: true }), page('birth', 'Wake one more', '', 960),
 ]
 export const PAGES = new Map([...own, ...house_].map((p) => [p.name, p]))
 

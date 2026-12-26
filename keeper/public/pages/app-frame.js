@@ -4,7 +4,7 @@
 //
 // The page's own css begins with  @import "./app-frame.css";  A page that belongs to one of the six (Backup to Environments)
 // has a way back to it over its title. On a phone there is no column: the list is on More (`house`). A page of one agent has
-// no column either: its three stand as small tabs under the title. `wide`: a page that needs the whole window.
+// no column either: its three stand as small tabs under the title.
 import { house } from '../lib/house.js'
 import { views } from '../lib/parts.js'
 import { icon, isPhone } from '../lib/ui.js'
@@ -39,9 +39,24 @@ export function settingsList(cx, now = {}) {
 /** A row that leads to a page behind this one. */
 export const leads = (cx, to, name, line, word = 'Open') => html`<div class="asr"><span><b>${name}</b><span class="sm">${line}</span></span><a class="tx" href=${cx.href(to)} aria-label=${`${word}: ${name}`}>${word}</a></div>`
 
-export function frame(cx, { title, line = '', right = '', body, wide = false }) {
+/** What stands in the frame while a page is on its way, or when it didn't come: the list stays in its place. */
+export const framed = (cx, body) => html`<div class=${`stf${cx.route.creature ? ' one' : ''}`}>${isPhone() || cx.route.creature ? '' : list(cx)}<div class="stm" key="page">${body}</div></div>`
+const list = (cx) => html`<div class="stl" key="list"><p class="stt">Settings</p>${settingsList(cx)}</div>`
+/** Before the next page of the same frame is drawn: takes the list over from the page `from`, as it stands. True when the
+ *  two share the frame, so that only what is inside changes. */
+export function keepFrame(from, to) {
+  const f = from.querySelector(':scope > .stf')
+  if (!f) return false
+  f.querySelector(':scope > .stm')?.remove()
+  to.append(f)
+  return true
+}
+/** What is new in the frame: all but the tabs, which stand still too. */
+export const inside = (el) => [...el.querySelectorAll(':scope > .stf > .stm > :not(nav.sg)')]
+
+export function frame(cx, { title, line = '', right = '', body }) {
   const phone = isPhone(), page = cx.route.name, own = !!cx.route.creature, up = UNDER[page]
-  const back = own ? null : up ? [up, SIX.find(([p]) => p === up)[1]] : phone ? ['house', 'More'] : wide ? ['app', 'Settings'] : null
-  return html`<div class=${`stf${own || wide ? ' one' : ''}`}>${phone || own || wide ? '' : html`<div class="stl" key="list"><p class="stt">Settings</p>${settingsList(cx)}</div>`}
+  const back = own ? null : up ? [up, SIX.find(([p]) => p === up)[1]] : phone ? ['house', 'More'] : null
+  return html`<div class=${`stf${own ? ' one' : ''}`}>${phone || own ? '' : list(cx)}
 <div class="stm" key="page"><header class="sth">${back ? html`<a class="tx stb" href=${cx.href(back[0])}>${icon('back', 16, 2)}${back[1]}</a>` : ''}<div><h1>${title}</h1>${line ? html`<p class="stw">${line}</p>` : ''}</div>${right ? html`<div class="tg str">${right}</div>` : ''}</header>${own ? views(OWN.map(([p, name]) => ({ name, to: cx.href(p, { c: cx.id }), on: p === page })), 'Its settings') : ''}${body}</div></div>`
 }
