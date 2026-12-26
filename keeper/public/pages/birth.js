@@ -72,7 +72,11 @@ async function wake(cx) {
   if (m.id !== 'claude') Object.assign(body, { model: m.id, limit: m.money ? { kind: 'money', day: s.share ? Number(s.day.replace(',', '.')) : null, week: null } : { kind: 'time', minutesPerDay: s.minutes } })
   s.busy = true; s.wrong = ''; cx.draw()
   let r
-  try { r = await post('/creatures', body) } catch (err) { s.busy = false; s.wrong = err.message; return cx.draw() }
+  try {
+    // nobody wakes before the welcome is finished; whoever came as far as this is not sent back to it
+    if (house.setup?.setupDone === false) { await post('/setup', { step: 'done', data: {} }); house.setup = await get('/setup') }
+    r = await post('/creatures', body)
+  } catch (err) { s.busy = false; s.wrong = err.message; return cx.draw() }
   const id = r.creatureId ?? 1, unset = [r.boardsError, r.modelError].filter(Boolean)
   if (!s.asks) await put(`/connections/creatures/${id}`, { asks: false }).catch((err) => unset.push(err.message))
   for (const c of s.give) await put(`/connections/${c}/creatures/${id}`, { give: true }).catch((err) => unset.push(err.message))
