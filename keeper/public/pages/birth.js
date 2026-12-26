@@ -25,8 +25,9 @@ const Q = {
   place: ['Where does it live, and with whom?', 'Each one has a place of its own that no other can open.'],
   first: ['Anything to tell it first?', 'It reads this when it opens its eyes.'],
 }
+const SIGN = 'It can’t think until you sign it in with Claude.'
 // agent: one of the official ones, or null for somebody new; chosen: that was answered; taken: its file, once it is here
-const blank = () => ({ at: 'job', agent: null, chosen: false, taken: null, prog: false, net: false, job: 'none', own: '', days: 30, model: null, minutes: 240, share: false, day: '', place: null, mode: 'with', board: 'commons', asks: true, give: [], first: '', name: '', note: false, busy: false, wrong: '', born: null, unset: [] })
+const blank = () => ({ at: 'job', agent: null, chosen: false, taken: null, prog: false, net: false, job: 'none', own: '', days: 30, model: null, minutes: 240, share: false, day: '', place: null, mode: 'with', board: 'commons', asks: true, give: [], first: '', name: '', note: false, busy: false, wrong: '', born: null, signs: false, unset: [] })
 // kept while the app is open, so that connecting another model on the way loses nothing
 let s = blank(), fresh = false, offer = { agents: [], away: false }
 
@@ -34,7 +35,7 @@ const quiet = (p) => p.catch((err) => { if (err.status === 401 || err.name === '
 const cannot = (m) => (m.broken ? 'Its settings can’t be read.' : m.money?.varies ? 'It has no fixed price.' : m.money?.low ? 'Its limit is too low.' : m.test && !m.test.answered ? 'It didn’t answer when it was tested.' : m.test && !m.test.tools ? 'It can’t use tools.' : '')
 const usd = (v) => `$${Number.isInteger(v) ? v : v.toFixed(2)}`
 const amounts = (m) => [m.money.day === null ? '' : `${usd(m.money.day)} a day`, m.money.week === null ? '' : `${usd(m.money.week)} a week`].filter(Boolean).join(' and ')
-const about = (m) => cannot(m) || (m.id === 'claude' ? 'Through your Claude plan. It has to be signed in for itself, in its settings.' : m.money ? `You pay for what it uses, at most ${amounts(m)}${m.usedBy.length ? ', together with the others' : ''}.` : m.provider === 'chatgpt' ? 'Through your ChatGPT plan. When that is used up, it sleeps.' : 'It costs nothing, and may think slowly.')
+const about = (m) => cannot(m) || (m.id === 'claude' ? 'Through your Claude plan. You sign it in right after it wakes.' : m.money ? `You pay for what it uses, at most ${amounts(m)}${m.usedBy.length ? ', together with the others' : ''}.` : m.provider === 'chatgpt' ? 'Through your ChatGPT plan. When that is used up, it sleeps.' : 'It costs nothing, and may think slowly.')
 
 /** Where it can live: {id, host, runtime, name, line, off}. The names and limits are those of the environments in the settings. */
 let envs = null
@@ -75,7 +76,7 @@ async function wake(cx) {
   const id = r.creatureId ?? 1, unset = [r.boardsError, r.modelError].filter(Boolean)
   if (!s.asks) await put(`/connections/creatures/${id}`, { asks: false }).catch((err) => unset.push(err.message))
   for (const c of s.give) await put(`/connections/${c}/creatures/${id}`, { give: true }).catch((err) => unset.push(err.message))
-  Object.assign(s, { busy: false, born: id, unset })
+  Object.assign(s, { busy: false, born: id, signs: m.id === 'claude' && !p.host, unset })
   fresh = true
   await refresh()
   cx.draw()
@@ -141,14 +142,14 @@ export default {
     s.at = Number(cx.sub[0]) > 1 ? '' : 'who'
     s.at = steps()[Math.max(1, Math.min(steps().length, Number(cx.sub[0]) || 1)) - 1]
     const all = steps(), at = all.indexOf(s.at) + 1, a = who()
-    const c = s.born === null ? null : byId(s.born), here = c ? stateOf(c) : null, failed = here?.is === 'failed', there = !!c && c.alive && !['waking', 'failed'].includes(here.is) && c.state !== 'waking', name = c?.name ?? 'It'
-    const done = s.born !== null, [title, line] = !done ? (s.at === 'place' && s.agent ? ['Where does it live, and what may it use?', Q.place[1]] : Q[s.at]) : failed ? ['It could not be born', c.birth.error ?? 'Its log has the details.'] : there ? [`${name === 'It' ? 'It is' : `${name} is`} here`, 'You will read its first words on its page.'] : ['It is waking up', 'This takes about a minute. You can go on with something else.']
+    const c = s.born === null ? null : byId(s.born), here = c ? stateOf(c) : null, failed = here?.is === 'failed', there = !!c && c.alive && !['waking', 'failed'].includes(here.is) && c.state !== 'waking', signs = s.signs && !!c?.alive && !['waking', 'failed'].includes(here.is), name = c?.name ?? 'It'
+    const done = s.born !== null, [title, line] = !done ? (s.at === 'place' && s.agent ? ['Where does it live, and what may it use?', Q.place[1]] : Q[s.at]) : failed ? ['It could not be born', c.birth.error ?? 'Its log has the details.'] : there ? [`${name === 'It' ? 'It is' : `${name} is`} here`, signs ? SIGN : 'You will read its first words on its page.'] : ['It is waking up', signs ? SIGN : 'This takes about a minute. You can go on with something else.']
     const go = async (e) => { e.preventDefault(); if (s.busy) return; const no = missing(d); if (no) { s.wrong = no; return cx.draw() } if (s.at === 'who' && !await bring(cx, a)) return; if (at < all.length) return cx.go('birth', { sub: at + 1 }); await wake(cx) }
     const stop = (e) => { e.preventDefault(); s = blank(); location.hash = '#/' }
     return html`<div class="bth"><aside class="btl tall">${sky(phone ? 236 : 1400, '')}<div class="btw">${s.at === 'who' && a && !done ? told(cx, a, phone) : html`<p>The first thing it will know</p><p class="sf" aria-live="polite">${words()}</p>`}</div><div class="bte">${there || (c?.alive && !failed) ? creature(c, phone ? 92 : 190) : a && !failed ? drawn(a, phone ? 92 : 210, s.at === 'who' && !done) : html`<span class=${`egg ${done && !failed ? 'on' : ''}`} aria-hidden="true"></span>`}</div></aside>
       <form class="btr" novalidate onsubmit=${go}>${done ? '' : html`<div class="btt"><span>Step ${at} of ${all.length}</span><a class="btn" href="#/" onclick=${stop}>Cancel</a></div><div class="btb" aria-hidden="true">${all.map((_, i) => html`<i class=${i < at ? 'on' : ''}></i>`)}</div>`}
         <div class="bth1"><h1>${title}</h1><p class="sf" role=${done ? 'status' : null}>${line}</p></div>${done ? '' : question(cx, d, set)}
         ${done && s.unset.length ? html`<p class="btx" role="alert">${icon('warn', 18)}<span>One thing could not be set: ${s.unset[0]} You can do it on its settings page.</span></p>` : ''}${s.wrong ? html`<p class="btx" role="alert">${icon('warn', 18)}<span>${s.wrong}</span></p>` : ''}
-        <div class="btn2">${done ? html`${failed ? html`<button type="button" class="btn pri" onclick=${() => { s.born = null; fresh = true; cx.draw() }}>Try again</button>` : html`<a class="btn pri" href=${cx.href('home', { c: s.born })} onclick=${() => choose(s.born)}>${there ? `Go to ${name === 'It' ? 'its page' : nameOf(c)}` : 'Go to its page'}</a>`}${failed ? '' : html`<button type="button" class="btn" onclick=${() => { s = blank(); fresh = true; if (at === 1) cx.draw(); else cx.go('birth') }}>Wake another</button>`}` : html`${at > 1 ? html`<a class="btn" href=${cx.href('birth', { sub: at - 1 })}>Back</a>` : ''}<button type="submit" class="btn pri" ?disabled=${s.busy}>${s.busy ? 'It is on its way…' : at < all.length ? 'Next' : 'Wake it'}</button>`}</div></form></div>`
+        <div class="btn2">${done ? html`${failed ? html`<button type="button" class="btn pri" onclick=${() => { s.born = null; fresh = true; cx.draw() }}>Try again</button>` : html`${signs ? html`<a class="btn pri" href=${cx.href('models', { sub: ['new', 'claude', s.born] })} onclick=${() => choose(s.born)}>Sign it in with Claude</a>` : ''}<a class=${signs ? 'btn' : 'btn pri'} href=${cx.href('home', { c: s.born })} onclick=${() => choose(s.born)}>${there ? `Go to ${name === 'It' ? 'its page' : nameOf(c)}` : 'Go to its page'}</a>`}${failed ? '' : html`<button type="button" class="btn" onclick=${() => { s = blank(); fresh = true; if (at === 1) cx.draw(); else cx.go('birth') }}>Wake another</button>`}` : html`${at > 1 ? html`<a class="btn" href=${cx.href('birth', { sub: at - 1 })}>Back</a>` : ''}<button type="submit" class="btn pri" ?disabled=${s.busy}>${s.busy ? 'It is on its way…' : at < all.length ? 'Next' : 'Wake it'}</button>`}</div></form></div>`
   },
 }

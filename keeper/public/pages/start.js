@@ -28,7 +28,7 @@ const clocks = Array.from({ length: 24 }, (_, h) => ({ value: `${String(h).padSt
 const third = (v) => (v > 60 ? 2 : v < 40 ? 0 : 1)
 
 // ready: whether it is one of the official agents, null while that was not said; taken: its file, once it is here
-const blank = () => ({ at: 0, ready: null, agent: null, taken: null, prog: false, net: false, feats: null, me: '', care: [], hours: false, from: '08:00', until: '22:00', colour: null, pass: '', x: 78, y: 70, name: 'Robin', about: '', days: null, asks: true, backups: true, watch: true, model: null, minutes: 240, other: false, busy: false, wrong: '', born: null, unset: [] })
+const blank = () => ({ at: 0, ready: null, agent: null, taken: null, prog: false, net: false, feats: null, me: '', care: [], hours: false, from: '08:00', until: '22:00', colour: null, pass: '', x: 78, y: 70, name: 'Robin', about: '', days: null, asks: true, backups: true, watch: true, model: null, minutes: 240, other: false, busy: false, wrong: '', born: null, signs: false, unset: [] })
 // kept while the app is open; the film is shown once
 const KEPT = 'startAnswers'
 /** What was answered is still there after the page is loaded again, in this tab only. A password is never kept. */
@@ -47,7 +47,8 @@ const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 const aboutMe = () => ({ ...(s.me.trim() ? { name: s.me.trim() } : {}), ...(cares() ? { about: cares() } : {}), ...(s.hours ? { hours: { start: s.from, end: s.until, zone: zone() } } : {}) })
 /** Somebody is here already. A place where nobody was born yet is in the list too. */
 const lived = () => house.creatures.some((c) => c.alive || (c.birth && c.birth.state !== 'failed'))
-const usable = (d) => d.models.filter((m) => m.id !== 'claude' && !cannot(m))
+// a Claude plan is there once it was chosen: whoever wakes signs in for itself afterwards
+const usable = (d) => d.models.filter((m) => (m.id === 'claude' ? s.model === 'claude' : !cannot(m)))
 const mind = (d) => { const l = usable(d); return l.find((m) => m.id === s.model) ?? (s.other ? null : l.find((m) => m.test) ?? l[0] ?? null) }
 const costs = (m) => (m.money ? [m.money.day === null ? '' : `$${m.money.day} a day`, m.money.week === null ? '' : `$${m.money.week} a week`].filter(Boolean).join(', ') : '')
 
@@ -61,8 +62,8 @@ async function wake(cx) {
     if (Object.keys(me).length) await put('/chat/me', me)
     await post('/setup', { step: 'done', data: {} })
     house.setup = await get('/setup')
-    const r = await post('/creatures', { lifespanDays: s.days, mode: 'with', runtime: 'container', boards: 'commons', name: name(), ...(a ? fromFile(a, s.taken, s) : { nature: { talkative: s.x, careful: 100 - s.y, ...start?.more }, ...(s.about.trim() ? { about: s.about.trim() } : {}), ...(s.colour ? { colour: s.colour } : {}) }), model: m.id, limit: m.money ? { kind: 'money', day: null, week: null } : { kind: 'time', minutesPerDay: s.minutes } })
-    s.born = r.creatureId; s.unset = r.boardsError ? [r.boardsError] : []
+    const r = await post('/creatures', { lifespanDays: s.days, mode: 'with', runtime: 'container', boards: 'commons', name: name(), ...(a ? fromFile(a, s.taken, s) : { nature: { talkative: s.x, careful: 100 - s.y, ...start?.more }, ...(s.about.trim() ? { about: s.about.trim() } : {}), ...(s.colour ? { colour: s.colour } : {}) }), ...(m.id === 'claude' ? {} : { model: m.id, limit: m.money ? { kind: 'money', day: null, week: null } : { kind: 'time', minutesPerDay: s.minutes } }) })
+    s.born = r.creatureId; s.signs = m.id === 'claude'; s.unset = r.boardsError ? [r.boardsError] : []
   } catch (err) { s.busy = false; s.wrong = err.message; return cx.draw() }
   if (!s.asks) await put(`/connections/creatures/${s.born}`, { asks: false }).catch((err) => s.unset.push(err.message))
   s.busy = false; fresh = true
@@ -124,7 +125,7 @@ ${s.hours ? html`<div class="tg shr"><span>From</span>${pick({ value: s.from, op
   (cx, set) => {
     const d = cx.data, l = usable(d), m = mind(d)
     if (!l.length || s.other) return [ai.step === 'maker' ? `What does ${name()} think with?` : ai.title, ai.step === 'maker' ? `${name()} needs one AI to wake up. You can add more later.` : ai.line, html`<div class="sai">${ai.view()}</div>`]
-    return [`What does ${name()} think with?`, l.length > 1 ? 'You can change this later. It keeps its memories.' : 'This one works. You can change it later.', html`${answers({ name: 'mind', label: 'What it thinks with', value: m?.id, list: l.map((x) => ({ id: x.id, name: x.name, line: x.money ? `You pay for what it uses, at most ${costs(x)}.` : x.provider === 'chatgpt' ? 'Through your ChatGPT plan. When that is used up, it sleeps.' : 'It costs nothing for each use, and may think slowly.' })), onpick: (model) => set({ model }) })}${m && !m.money ? hours({ minutes: s.minutes, set: (minutes) => set({ minutes }) }) : ''}<button type="button" class="tx" onclick=${() => { ai.reset(); set({ other: true }) }}>${icon('plus', 18)} Connect another one</button>`]
+    return [`What does ${name()} think with?`, l.length > 1 ? 'You can change this later. It keeps its memories.' : 'This one works. You can change it later.', html`${answers({ name: 'mind', label: 'What it thinks with', value: m?.id, list: l.map((x) => ({ id: x.id, name: x.name, line: x.id === 'claude' ? `Through your Claude plan. You sign ${name()} in right after it wakes.` : x.money ? `You pay for what it uses, at most ${costs(x)}.` : x.provider === 'chatgpt' ? 'Through your ChatGPT plan. When that is used up, it sleeps.' : 'It costs nothing for each use, and may think slowly.' })), onpick: (model) => set({ model }) })}${m && !m.money && m.id !== 'claude' ? hours({ minutes: s.minutes, set: (minutes) => set({ minutes }) }) : ''}<button type="button" class="tx" onclick=${() => { ai.reset(); set({ other: true }) }}>${icon('plus', 18)} Connect another one</button>`]
   },
 ]
 /** What is not answered yet. */
@@ -140,11 +141,11 @@ const intro = (cx) => { const lives = lived()
 <header class="shd"><b>Evoflock</b>${seen ? '' : html`<button type="button" class="tx" onclick=${skip}>Skip</button>`}</header><div class=${`flt ${seen ? 'on' : ''}`}><h1>Evoflock runs your agents as a team, and breeds better ones.</h1><p class="sf">Give a job to one agent or a whole team, and see who does what. Mix the best ones, test their children, keep what works, and go back when it doesn’t.</p>
 <div class="tg" ?inert=${!seen}>${lives ? html`<a class="btn pri" href="#/">Go home</a>` : html`<a class="btn pri" href=${cx.href('start', { sub: 1 })}>Begin</a>`}<a class="btn" href=${cx.href('guide')}>See how it works</a>${lives ? '' : html`<a class="btn" href=${cx.href('arrive')}>I have a backup</a>`}</div>${lives ? '' : html`<p class="sm">You have an Evoflock account? <a href=${cx.href('account', { sub: ['then', '#/'] })}>Sign in</a>. You can also do it later, or never.</p><p class="sm">Five short steps. You can change almost everything later.${isPhone() ? ' They live on a computer that stays on. The phone is your window to it.' : ''}</p>`}</div></div>` }
 function born(cx) {
-  const c = byId(s.born), is = c ? stateOf(c).is : 'waking', failed = is === 'failed', there = !!c?.alive && !failed && is !== 'waking' && c.state !== 'waking', z = has('lab') ? 'lab' : has('team') || has('talk') ? 'team' : 'work', again = () => { s.born = null; fresh = true; cx.draw() }
+  const c = byId(s.born), is = c ? stateOf(c).is : 'waking', failed = is === 'failed', there = !!c?.alive && !failed && is !== 'waking' && c.state !== 'waking', signs = s.signs && !!c?.alive && !failed && is !== 'waking', z = has('lab') ? 'lab' : has('team') || has('talk') ? 'team' : 'work', again = () => { s.born = null; fresh = true; cx.draw() }
   const goes = [['jobs', 'Give it a job', 'Say what you need. It comes back with the result.', cx.href('work')], z === 'work' ? ['home', 'See its first hours', 'What it does and thinks, as it happens.', cx.href('home', { c: s.born })] : ['birth', 'Wake a second one', 'Two can share a job, and can be mixed.', cx.href('birth')], z === 'lab' ? ['genome', 'Look at its genes', 'What a child would get from it.', cx.href('genome', { c: s.born })] : null].filter(Boolean)
-  return html`<div class="sst"><header class="shd"><b>Evoflock</b></header><div class="sgd"><div class="sq"><div><h1>${failed ? `${name()} could not be born` : there ? `${name()} is ${is === 'awake' ? 'awake' : 'here'}` : `${name()} is waking up`}</h1><p class="sf slin" role="status">${failed ? c.birth?.error ?? 'Its log has the details.' : there ? 'You will read its first words on its page.' : 'This takes about a minute. You can already look around.'}</p></div>
+  return html`<div class="sst"><header class="shd"><b>Evoflock</b></header><div class="sgd"><div class="sq"><div><h1>${failed ? `${name()} could not be born` : there ? `${name()} is ${is === 'awake' ? 'awake' : 'here'}` : `${name()} is waking up`}</h1><p class="sf slin" role="status">${failed ? c.birth?.error ?? 'Its log has the details.' : signs ? 'It can’t think until you sign it in with Claude.' : there ? 'You will read its first words on its page.' : s.signs ? 'This takes about a minute. Then you sign it in with Claude.' : 'This takes about a minute. You can already look around.'}</p></div>
 ${s.unset.length ? html`<p class="btx" role="alert">${icon('warn', 18)}<span>One thing could not be set: ${s.unset[0]} You can do it on its settings page.</span></p>` : ''}
-${failed ? html`<div class="tg"><button type="button" class="btn pri" onclick=${again}>Try again</button></div>` : html`<div class="tg"><a class="btn pri" href=${cx.href('guide')} onclick=${() => choose(s.born)}>Show me how it works</a><a class="btn" href=${cx.href('home', { c: s.born })} onclick=${() => choose(s.born)}>Go to ${c ? nameOf(c) : name()}</a></div><div class="sgs">${goes.map(([id, t, line, to]) => html`<a class="sgo" key=${id} href=${to} onclick=${() => choose(s.born)}><span><b>${t}</b><small>${line}</small></span>${icon('next', 20)}</a>`)}</div>`}</div>
+${failed ? html`<div class="tg"><button type="button" class="btn pri" onclick=${again}>Try again</button></div>` : html`<div class="tg">${signs ? html`<a class="btn pri" href=${cx.href('models', { sub: ['new', 'claude', s.born] })} onclick=${() => choose(s.born)}>Sign it in with Claude</a>` : ''}<a class=${signs ? 'btn' : 'btn pri'} href=${cx.href('guide')} onclick=${() => choose(s.born)}>Show me how it works</a><a class="btn" href=${cx.href('home', { c: s.born })} onclick=${() => choose(s.born)}>Go to ${c ? nameOf(c) : name()}</a></div><div class="sgs">${goes.map(([id, t, line, to]) => html`<a class="sgo" key=${id} href=${to} onclick=${() => choose(s.born)}><span><b>${t}</b><small>${line}</small></span>${icon('next', 20)}</a>`)}</div>`}</div>
 <div class="spi">${ring(html`<span class="sme">${c?.alive ? creature(c, isPhone() ? 96 : 230) : one(false, isPhone() ? 96 : 230)}</span>`)}</div></div></div>`
 }
 
@@ -154,7 +155,7 @@ export default {
   enter(cx) {
     now = cx
     s.feats ??= [...(house.setup?.features ?? SETS[0].has)]
-    ai ??= connectAI({ redraw: () => now?.draw(), plan: false, done: async (m) => { s.model = m.id; await now?.reload(); s.other = false; ai.reset(); fresh = true; now?.draw() } })
+    ai ??= connectAI({ redraw: () => now?.draw(), later: name, done: async (m) => { s.model = m.id; await now?.reload(); s.other = false; ai.reset(); fresh = true; now?.draw() } })
     addEventListener('keydown', skip); addEventListener('resize', again)
     // whoever is shaping somebody already is not interrupted
     officials().then((r) => { offer = withMine(r.agents, s.agent); if (s.at >= 3) s.ready ??= !!s.taken; now?.draw() }, () => {})
