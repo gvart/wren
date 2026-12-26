@@ -65,7 +65,7 @@ for (const [width, theme] of [[1440, 'dark'], [390, 'light']] as const) test(`${
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`${young.base}/`)
   await signIn(page)
-  await page.getByRole('link', { name: 'I have a backup' }).click()
+  await page.getByRole('link', { name: 'Start from a backup' }).click()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await heading(page, 'Start from a backup')
   await looks(page, 'choose')

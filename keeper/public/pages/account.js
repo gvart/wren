@@ -10,7 +10,7 @@ import { html } from '../lib/view.js'
 import { frame } from './app-frame.js'
 
 const row = (key, title, line, right = '') => html`<div class="asr" key=${key}><span><b>${title}</b>${line ? html`<span class="sm">${line}</span>` : ''}</span>${right}</div>`
-const siteOf = (link) => { try { return new URL(link).host } catch { return 'evoflock.com' } }
+export const siteOf = (link) => { try { return new URL(link).host } catch { return 'evoflock.com' } }
 const out = (href, words, label) => html`<a class="tx" href=${href} target="_blank" rel="noopener" aria-label=${label ?? null}>${words}${icon('open', 16)}</a>`
 
 async function begin(cx, fresh) {

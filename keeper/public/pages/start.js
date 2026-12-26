@@ -1,11 +1,13 @@
 // The welcome: a film of 12 seconds, then five questions, then the first one wakes. #/start/3 is the third question.
+// #/start/account signs in to evoflock.com on the way, without leaving the welcome.
 // Nobody lives here yet and nothing is set, so this page also finishes the setting up of the house.
-import { get, post, put } from '../lib/api.js'
+import { del, get, post, put } from '../lib/api.js'
 import { COLOURS, colourOf, creature, outline } from '../lib/creature.js'
 import { byId, choose, house, nameOf, refresh, stateOf } from '../lib/house.js'
 import { FEATURES, has, saveFeatures, setOf, SETS } from '../lib/features.js'
 import { icon, isPhone, pick, slider, still } from '../lib/ui.js'
 import { html, raw } from '../lib/view.js'
+import { siteOf } from './account.js'
 import { answers, box, daysWord, firstWords, hours, tape } from './birth-parts.js'
 import { cannot, connectAI } from './connections-forms.js'
 import { END, film } from './start-film.js'
@@ -139,10 +141,52 @@ function missing() {
 const intro = (cx) => { const lives = lived()
   return html`<div class="flm" onpointerdown=${() => reel?.skip()}><canvas class="flc" data-own role="img" aria-label="A star falls, and somebody wakes. It gets a job. Two more come, and each does a part of it. Two of them are mixed, and their child does the same job faster. Then there are many, on a small world."></canvas>
 <header class="shd"><b>Evoflock</b>${seen ? '' : html`<button type="button" class="tx" onclick=${skip}>Skip</button>`}</header><div class=${`flt ${seen ? 'on' : ''}`}><h1>Evoflock runs your agents as a team, and breeds better ones.</h1><p class="sf">Give a job to one agent or a whole team, and see who does what. Mix the best ones, test their children, keep what works, and go back when it doesn’t.</p>
-<div class="tg" ?inert=${!seen}>${lives ? html`<a class="btn pri" href="#/">Go home</a>` : html`<a class="btn pri" href=${cx.href('start', { sub: 1 })}>Begin</a>`}<a class="btn" href=${cx.href('guide')}>See how it works</a>${lives ? '' : html`<a class="btn" href=${cx.href('arrive')}>I have a backup</a>`}</div>${lives ? '' : html`<p class="sm">You have an Evoflock account? <a href=${cx.href('account', { sub: ['then', '#/'] })}>Sign in</a>. You can also do it later, or never.</p><p class="sm">Five short steps. You can change almost everything later.${isPhone() ? ' They live on a computer that stays on. The phone is your window to it.' : ''}</p>`}</div></div>` }
+<div class="tg" ?inert=${!seen}>${lives ? html`<a class="btn pri" href="#/">Go home</a>` : html`<a class="btn pri" href=${cx.href('start', { sub: 1 })}>Begin</a>`}${lives ? '' : html`<a class="btn" href=${cx.href('start', { sub: 'account' })}>I have an account</a>`}<a class="btn" href=${cx.href('guide')}>See how it works</a></div>${lives ? '' : html`<p class="sm">Five short steps. You can change almost everything later.${isPhone() ? ' They live on a computer that stays on. The phone is your window to it.' : ''}</p><p class="sm">Moving from another computer? <a href=${cx.href('arrive')}>Start from a backup</a>.</p>`}</div></div>` }
+
+// ---- the account on evoflock.com. The person says yes to a code there, in a browser of their own; this page asks until they did
+const WAIT = 2000
+let acc = null // while that page is open: {d: what GET /evoflock says, fresh: making one, busy, wrong, timer}
+/** Asks for a code, unless one is waiting or somebody is signed in already. */
+async function signIn(o = {}) {
+  const a = acc
+  if (!a || a.busy) return
+  Object.assign(a, { busy: true, wrong: '' }, o); now?.draw()
+  try {
+    const d = o.again || o.fresh !== undefined ? null : await get('/evoflock')
+    if (a === acc) a.d = d && d.state !== 'out' ? d : await post('/evoflock/login', { fresh: a.fresh })
+  } catch (err) { a.wrong = err.message }
+  a.busy = false
+  if (a === acc) now?.draw()
+}
+async function look(a) {
+  if (a.busy || a.d?.state !== 'waiting') return
+  const d = await get('/evoflock').catch(() => null) // asked again in a moment
+  if (!d || a !== acc || a.busy) return
+  if (d.state !== a.d.state) fresh = true
+  a.d = d; now?.draw()
+}
+/** Begins with the page of the account and ends with it. A code nobody said yes to is called off. */
+function atAccount(cx) {
+  const on = cx?.sub[0] === 'account' && s.born === null && !lived()
+  if (on === !!acc) return
+  if (on) { const a = acc = { d: null, fresh: false, busy: false, wrong: '' }; a.timer = setInterval(() => void look(a), WAIT); void signIn(); return }
+  const a = acc
+  acc = null; clearInterval(a.timer)
+  if (a.d?.state === 'waiting') del('/evoflock/login').catch(() => {})
+}
+function account(cx) {
+  const { d, fresh: makes, busy, wrong } = acc ?? {}, site = siteOf(d?.link), waits = d?.state === 'waiting', inside = d?.state === 'in', on = cx.href('start', { sub: 1 })
+  seen = true
+  const title = inside ? `Hello, @${d.username}` : makes ? 'Make an account' : 'Welcome back'
+  const line = inside ? 'You are signed in. Next you set up this computer and wake your first agent, in five short steps.' : wrong || (waits ? `${makes ? 'Make your account' : 'Sign in'} on ${site} in your browser. It shows you a code. If it is this one, say yes there.` : d && !busy ? d.trouble ?? 'That code is not good any more.' : 'One moment…')
+  return html`<div class="flm" onpointerdown=${() => reel?.skip()}><canvas class="flc" data-own role="img" aria-label="Many of them, on a small world."></canvas>
+<header class="shd"><b>Evoflock</b></header><div class="flt on"><h1>${title}</h1><p class="sf" role="status">${line}</p>${waits ? html`<p class="fcd" role="status">${d.code}</p>` : ''}
+<div class="tg">${inside ? html`<a class="btn pri" href=${on}>Go on</a>` : html`${waits ? html`<a class="btn pri" href=${d.link} target="_blank" rel="noopener">Open ${site}</a>` : busy || !acc ? '' : html`<button type="button" class="btn pri" onclick=${() => void signIn({ again: true })}>${wrong ? 'Try again' : 'Get a new code'}</button>`}<a class="btn" href=${cx.href('start')}>Back</a>`}</div>
+${inside ? html`<p class="sm">Agents that live on another computer don’t come with your account. <a href=${cx.href('arrive')}>Bring them with a backup</a>.</p>` : html`<p class="sm">${waits ? 'This page goes on by itself. ' : ''}${makes ? html`You have one already? <button type="button" class="tx" ?disabled=${busy} onclick=${() => void signIn({ fresh: false })}>Sign in</button>` : html`No account yet? <button type="button" class="tx" ?disabled=${busy} onclick=${() => void signIn({ fresh: true })}>Make one</button>`}, or <a href=${on}>go on without</a>.</p>`}</div></div>`
+}
 function born(cx) {
   const c = byId(s.born), is = c ? stateOf(c).is : 'waking', failed = is === 'failed', there = !!c?.alive && !failed && is !== 'waking' && c.state !== 'waking', signs = s.signs && !!c?.alive && !failed && is !== 'waking', z = has('lab') ? 'lab' : has('team') || has('talk') ? 'team' : 'work', again = () => { s.born = null; fresh = true; cx.draw() }
-  const goes = [['jobs', 'Give it a job', 'Say what you need. It comes back with the result.', cx.href('work')], z === 'work' ? ['home', 'See its first hours', 'What it does and thinks, as it happens.', cx.href('home', { c: s.born })] : ['birth', 'Wake a second one', 'Two can share a job, and can be mixed.', cx.href('birth')], z === 'lab' ? ['genome', 'Look at its genes', 'What a child would get from it.', cx.href('genome', { c: s.born })] : null].filter(Boolean)
+  const goes = [house.meant ? ['meant', 'See what you opened', 'The agent from evoflock.com that you came with.', house.meant] : null, ['jobs', 'Give it a job', 'Say what you need. It comes back with the result.', cx.href('work')], z === 'work' ? ['home', 'See its first hours', 'What it does and thinks, as it happens.', cx.href('home', { c: s.born })] : ['birth', 'Wake a second one', 'Two can share a job, and can be mixed.', cx.href('birth')], z === 'lab' ? ['genome', 'Look at its genes', 'What a child would get from it.', cx.href('genome', { c: s.born })] : null].filter(Boolean).slice(0, 3)
   return html`<div class="sst"><header class="shd"><b>Evoflock</b></header><div class="sgd"><div class="sq"><div><h1>${failed ? `${name()} could not be born` : there ? `${name()} is ${is === 'awake' ? 'awake' : 'here'}` : `${name()} is waking up`}</h1><p class="sf slin" role="status">${failed ? c.birth?.error ?? 'Its log has the details.' : signs ? 'It can’t think until you sign it in with Claude.' : there ? 'You will read its first words on its page.' : s.signs ? 'This takes about a minute. Then you sign it in with Claude.' : 'This takes about a minute. You can already look around.'}</p></div>
 ${s.unset.length ? html`<p class="btx" role="alert">${icon('warn', 18)}<span>One thing could not be set: ${s.unset[0]} You can do it on its settings page.</span></p>` : ''}
 ${failed ? html`<div class="tg"><button type="button" class="btn pri" onclick=${again}>Try again</button></div>` : html`<div class="tg">${signs ? html`<a class="btn pri" href=${cx.href('models', { sub: ['new', 'claude', s.born] })} onclick=${() => choose(s.born)}>Sign it in with Claude</a>` : ''}<a class=${signs ? 'btn' : 'btn pri'} href=${cx.href('guide')} onclick=${() => choose(s.born)}>Show me how it works</a><a class="btn" href=${cx.href('home', { c: s.born })} onclick=${() => choose(s.born)}>Go to ${c ? nameOf(c) : name()}</a></div><div class="sgs">${goes.map(([id, t, line, to]) => html`<a class="sgo" key=${id} href=${to} onclick=${() => choose(s.born)}><span><b>${t}</b><small>${line}</small></span>${icon('next', 20)}</a>`)}</div>`}</div>
@@ -159,10 +203,11 @@ export default {
     addEventListener('keydown', skip); addEventListener('resize', again)
     // whoever is shaping somebody already is not interrupted
     officials().then((r) => { offer = withMine(r.agents, s.agent); if (s.at >= 3) s.ready ??= !!s.taken; now?.draw() }, () => {})
+    atAccount(cx)
     cx.draw()
   },
-  turn() { fresh = true; s.wrong = '' },
-  leave() { removeEventListener('keydown', skip); removeEventListener('resize', again); reel?.stop(); flower?.stop(); reel = flower = now = null; ai?.leave(); if (s.born !== null) s = blank() },
+  turn(cx) { fresh = true; s.wrong = ''; atAccount(cx) },
+  leave() { atAccount(null); removeEventListener('keydown', skip); removeEventListener('resize', again); reel?.stop(); flower?.stop(); reel = flower = now = null; ai?.leave(); if (s.born !== null) s = blank() },
   drawn(cx) {
     keep()
     const cv = cx.el.querySelector('.flc'), fl = cx.el.querySelector('.sfl')
@@ -178,7 +223,7 @@ export default {
     if (!ai) return ''
     if (s.born !== null) return born(cx)
     s.at = lived() ? 0 : Math.max(0, Math.min(5, Number(cx.sub[0]) || 0))
-    if (!s.at) return intro(cx)
+    if (!s.at) return cx.sub[0] === 'account' && !lived() ? account(cx) : intro(cx)
     const set = (o) => { Object.assign(s, o, { wrong: '' }); cx.draw() }, [title, line, what] = QUESTIONS[s.at - 1](cx, set), connecting = s.at === 5 && (s.other || !usable(cx.data).length), phone = isPhone()
     const go = async () => {
       if (s.busy) return

@@ -1074,7 +1074,7 @@ From then on it is a file somebody brought, with everything said above about tho
 them knows its job already, so there is no question about that. Its file comes in when you go on, and you can read all of it before it wakes. What it had where it was trained,
 programs or the internet, is switched on for it; you see both switches first. When evoflock.com has none, or for now can't be reached, you wake somebody new.
 
-An account is for sharing. Under Settings, This app, Evoflock account, press "Sign in" or "Make an account". A browser opens evoflock.com, you sign in there and compare the
+An account is for sharing. In the welcome press "I have an account", or later under Settings, This app, Evoflock account, press "Sign in" or "Make an account". A browser opens evoflock.com, you sign in there and compare the
 code, and the app goes on by itself. Then "Give it away" on a genome has "Share it on Evoflock": the file goes there as a draft that only you see, and nothing is
 public until you have read it there and published it. You can send a note about it along, what is new, and one example of its work, also from a job it finished. They only fill in
 the form there, and are for its page: nothing of them is in the file.
