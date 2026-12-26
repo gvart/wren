@@ -4,7 +4,7 @@ import { house, nameOf } from '../lib/house.js'
 import { clock, date, DAY, dayKey, long, midnight, weekday } from '../lib/time.js'
 import { icon, isPhone } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { frame, isUp, number, some } from './story-parts.js'
+import { around, frame, isUp, number, some } from './story-parts.js'
 import * as log from './wake-log.js'
 
 const idOf = (cx) => (/^\d{1,15}$/.test(cx.sub[0] ?? '') ? Number(cx.sub[0]) : null)
@@ -148,7 +148,7 @@ function main(cx, cur) {
 const brief = (ms) => { const m = Math.round(ms / 60_000); return m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h` }
 
 export default {
-  css: true, every: 15_000,
+  css: true, every: 15_000, around: (cx, body) => (inLog(cx) ? body : around('wake')(cx, body)),
   async load(cx) {
     if (inLog(cx)) return { log: await log.load(cx, idOf(cx)) }
     const r = await of(cx.id).get('/week', cx.signal), id = idOf(cx), first = !cx.data?.days

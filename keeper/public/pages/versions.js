@@ -10,7 +10,7 @@ import { menuFor, openCx } from '../lib/menu.js'
 import { date } from '../lib/time.js'
 import { ask, dialog, icon, isPhone, say } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { at, brief, command, corners, count, dot, follow, goBack, head, isHere, labels, lines, nameIt, NOW, over, places, quiet, saysOf, staysOf, wayOf } from './versions-parts.js'
+import { around, at, brief, command, corners, count, dot, follow, goBack, head, isHere, labels, lines, nameIt, NOW, over, places, quiet, saysOf, staysOf, wayOf } from './versions-parts.js'
 
 const LOCKS = { self: ['Lock who it is', 'It still remembers new days. What it is, believes and can do stays as it is here, and it keeps nothing from practice.'], all: ['Lock everything', 'After every job it is as it is here again. It forgets the day, learns nothing and grows no new body.'] }
 const chosenId = (cx) => cx.sub[0] ?? NOW
@@ -140,7 +140,7 @@ ${d.kids.length ? html`<section><h2 class="lab">Who came from it</h2>${d.kids.ma
 const banner = (cx) => { const k = cx.data.locked, v = k && cx.data.versions.find((x) => x.id === k.id); return k ? html`<div class="vs-lock">${icon('lock', 18)}<span>${k.how === 'all' ? 'Everything is locked' : 'Who it is is locked'}${v ? ` at “${nameIt(v, cx.data.versions)}”` : ''}. ${k.how === 'all' ? 'Every night brings it back.' : 'It still remembers new days.'}</span><button type="button" class="tx" onclick=${() => unlock(cx, k.how)}>Unlock</button></div>` : '' }
 
 export default {
-  css: true, every: 30_000, load,
+  css: true, around, every: 30_000, load,
   // another moment: everything about the line is here already
   turn() {},
   enter(cx) {

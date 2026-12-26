@@ -19,8 +19,8 @@ export const mark = (size = 18, quiet = false) => html`<svg class="omk" width=${
 
 /** How far something is, 0 to 1. */
 export const bar = (part, label) => html`<span class="tr" role=${label ? 'img' : null} aria-label=${label ?? null} aria-hidden=${label ? null : 'true'}><span style=${`width:${Math.round(Math.max(0, Math.min(1, part)) * 100)}%`}></span></span>`
-/** Which of a few views is open. items: [{name, to, on}] */
-export const views = (items, label = 'View') => html`<nav aria-label=${label} class="sg">${items.map((i) => html`<a class="ch" href=${i.to} aria-current=${i.on ? 'page' : null}>${i.name}</a>`)}</nav>`
+/** Which of a few views is open. items: [{name, to, on}]. `stays`: each is a page of its own, and the row stands still between them. */
+export const views = (items, label = 'View', stays = false) => html`<nav aria-label=${label} class="sg" data-still=${stays && !isPhone() ? '' : null}>${items.map((i) => html`<a class="ch" href=${i.to} aria-current=${i.on ? 'page' : null}>${i.name}</a>`)}</nav>`
 /** Nothing here yet: says why, and what to do. */
 export const empty = (title, line, action = '') => html`<div class="none">${hill(title.length)}<h2>${title}</h2><p>${line}</p>${action}</div>`
 const HILL = raw(`<svg aria-hidden="true" class="skyp" width="100%" height="100%" viewBox="0 0 380 150" preserveAspectRatio="xMidYMax slice"><g class="st">${Array.from({ length: 16 }, (_, i) => `<circle cx="${(i * 97) % 380}" cy="${((i * 37) % 70) + 10}" r="${1 + (i % 3) * 0.4}" opacity="${(0.3 + (i % 4) * 0.14).toFixed(2)}"></circle>`).join('')}</g><path class="h1" d="M0 104Q90 66 190 96T380 88V150H0z"></path><path class="h2" d="M0 128Q190 104 380 128V150H0z"></path></svg>`)

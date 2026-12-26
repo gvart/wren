@@ -26,8 +26,11 @@ export function labPage(cx, now, content, side = null, { deep = false } = {}) {
   const at = PARTS.find((p) => p.name === now), title = html`The lab<span class="vh">: ${at.title}</span>`
   if (isPhone() && deep) return html`<div class="mainx"><h1 class="vh">${title}</h1>${content}${side ?? ''}</div>`
   if (isPhone()) return html`${band({ title, line: at.line })}<div class="mainx"><nav aria-label="The lab" class="lnm">${PARTS.map((p) => html`<a href=${href(p.name)} aria-current=${p === at ? 'page' : null}>${icon(p.pic, 21)}<span>${p.title}</span>${waits(p)}</a>`)}</nav>${content}${side ?? ''}</div>`
-  return html`<div class=${`lpg${side ? ' lsd' : ''}`}><div class="lcl"><h1>${title}</h1><nav aria-label="The lab">${PARTS.map((p) => html`<a class="lnv" href=${href(p.name)} aria-current=${p === at ? 'page' : null}>${icon(p.pic, 21)}<span><b>${p.title}</b>${waits(p)}</span></a>`)}</nav><a class="tx lhw" href=${href('guide')}>${icon('ask', 18)}Show me how it works</a></div><div class="lct">${content}</div>${side ? html`<div class="lct lsc">${side}</div>` : ''}</div>`
+  return html`<div class=${`lpg${side ? ' lsd' : ''}`}><div class="lcl" data-still><h1>${title}</h1><nav aria-label="The lab">${PARTS.map((p) => html`<a class="lnv" href=${href(p.name)} aria-current=${p === at ? 'page' : null}>${icon(p.pic, 21)}<span><b>${p.title}</b>${waits(p)}</span></a>`)}</nav><a class="tx lhw" href=${href('guide')}>${icon('ask', 18)}Show me how it works</a></div><div class="lct">${content}</div>${side ? html`<div class="lct lsc">${side}</div>` : ''}</div>`
 }
+
+/** What stands around one of them that is on its way (see app.js). */
+export const around = (now) => (cx, body) => labPage(cx, now, body)
 
 /** The glass that things are looked at on, with its corners. */
 export const glass = (inside, { height, label } = {}) => html`<div class="lgl" style=${height ? `height:${height}px` : ''} role=${label ? 'group' : null} aria-label=${label ?? null}><i class="lgd" aria-hidden="true"></i><i class="lcr" aria-hidden="true"></i><i class="lcr b" aria-hidden="true"></i>${inside}</div>`

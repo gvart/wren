@@ -9,7 +9,7 @@ import { empty } from '../lib/parts.js'
 import { when } from '../lib/time.js'
 import { ask, icon, pick, say } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { begin, head, isHere, labModels, over, quiet } from './versions-parts.js'
+import { around, begin, head, isHere, labModels, over, quiet } from './versions-parts.js'
 
 const GENE = { look: 'Look', nature: 'Nature', voice: 'Voice', self: 'Who it is', beliefs: 'Beliefs', skills: 'What it can do', dreams: 'Dreams', memories: 'Memories' }
 const things = (n) => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][n] ?? String(n)
@@ -65,7 +65,7 @@ ${run.state === 'running' ? busy(cx, run) : run.state !== 'done' ? halted(cx, ru
 }
 
 export default {
-  css: true,
+  css: true, around,
   async load(cx) {
     if (!cx.creature?.alive || !isHere(cx.id)) return {}
     const [list, models, now] = await Promise.all([get('/trials', cx.signal), quiet(labModels(cx.signal)), quiet(of(cx.id).get('/now', cx.signal))])

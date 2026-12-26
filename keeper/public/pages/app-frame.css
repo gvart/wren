@@ -1,7 +1,9 @@
 /* The settings: their list on the left, the page on the right (app-frame.js) */
 .stf { display: grid; grid-template-columns: 270px minmax(0, 1fr); width: 100%; max-width: 1600px; margin: 0 auto; min-height: 100% }
 .stf.one { display: block; max-width: 1320px } .stf.one > .stm { padding-left: 40px }
-.stl { padding: 24px 0 32px 40px }
+/* the list stays where it is while the page beside it scrolls, and a page that scrolls is as wide as one that doesn't */
+.stl { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 65px); overflow: auto; scrollbar-width: none; padding: 24px 0 32px 40px }
+.body:has(> .stf) { scrollbar-gutter: stable }
 .stt { margin-bottom: 8px; font-size: 32px; font-weight: 650; letter-spacing: -.025em; line-height: 1.1 }
 .lnvs { display: flex; flex-direction: column; margin-left: -14px }
 .lnvs > h2 { display: flex; align-items: center; gap: 8px; margin: 14px 0 4px 14px }

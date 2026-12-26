@@ -7,7 +7,7 @@ import { date, when } from '../lib/time.js'
 import { ask, did, icon, pick, say } from '../lib/ui.js'
 import { html, raw } from '../lib/view.js'
 import { change } from './jobs-parts.js'
-import { anew, begin, brainOf, brainPick, brains, coming, head, here, labPage, noBrain, note, paced, soon, turned } from './lab-parts.js'
+import { anew, around, begin, brainOf, brainPick, brains, coming, head, here, labPage, noBrain, note, paced, soon, turned } from './lab-parts.js'
 import { finder } from './who-pick.js'
 
 const GROUND = raw('<svg class="ex-gr" aria-hidden="true" viewBox="0 0 800 400" preserveAspectRatio="none"><path d="M0 230C140 170 260 220 400 196S660 160 800 214V400H0z" fill="rgb(36,62,78)"></path><path d="M0 268C180 230 420 226 800 262V400H0z" fill="rgb(45,84,76)"></path><path d="M0 330C220 290 560 290 800 326V400H0z" fill="rgb(53,98,84)"></path></svg>')
@@ -22,7 +22,7 @@ const fresh = (kind, w, o) => creature({ id: 4 + KINDS.indexOf(kind), lifeId: 1,
 export const looks = (of, n, w, o = {}) => creature((of && byId(of.creature)) ?? { id: 4 + n, lifeId: 1, alive: true }, w, { awake: true, ...o })
 
 export default {
-  css: true, every: 1500, turn: turned,
+  css: true, around: around('experiments'), every: 1500, turn: turned,
   load: (cx) => paced(cx, async () => {
     if (isRun(cx)) { const run = await get(`/experiments/${cx.sub[0]}`, cx.signal); if (run.kind === 'village') cx.go('village', { sub: String(run.id) }); return { run } }
     const [{ runs, form }, models] = await Promise.all([get('/experiments', cx.signal), cx.data?.models ?? brains(cx.signal)])

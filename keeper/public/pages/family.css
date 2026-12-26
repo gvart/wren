@@ -1,6 +1,6 @@
 @import url("lab-parts.css");
 /* The family tree, the list of all lives, and what is told about one of them. */
-.fm-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px } .fm-top h2 { font-size: 28px; font-weight: 650; letter-spacing: -.025em; line-height: 1.15 } .fm-top p { margin-top: 4px; font-size: 17px; line-height: 1.4; color: var(--t2) }
+.fm-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px } .fm-top h2 { font-size: 28px; font-weight: 650; letter-spacing: -.025em; line-height: 1.15 } .fm-top p { flex-basis: 100%; font-size: 17px; line-height: 1.4; color: var(--t2) }
 .fm-tree { position: relative; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--acc-past) transparent } .fm-tree > div { position: relative }
 .fm-tree > div > svg { position: absolute; inset: 0; width: 100%; height: 100% } .fm-tree > div > svg path { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: .5; vector-effect: non-scaling-stroke } .fm-tree > div > svg path.near { stroke-width: 4; opacity: 1 }
 .fm-one { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; min-width: 84px; padding: 12px 10px 8px; border: 2px solid transparent; border-radius: 22px; background: none; color: var(--t1); font: inherit; cursor: pointer }

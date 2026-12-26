@@ -57,6 +57,7 @@ Something you need in `lib/` or a colour in `tokens.css`: add it at the end of t
 - One look on every width. `<html class="m">` is the phone's look, below 960 px, which is also a wide window at 150% zoom. `isPhone()` in code;
   `.mo` shows only there, `.dk` only on a wide window. The window may be 320 px wide; nothing scrolls sideways.
 - `data-z="23"` shows something only with so many agents: 1 just one, 2 up to eight, 3 more.
+- Pages with the same `frame` in `routes.js` share what stands around them. Mark it `data-still` (a list, a title, tabs; `views(..., true)`): from one to the other it keeps its elements and its place, and only what is inside changes. `around(cx, body)` of a page draws that frame while the page is on its way.
 - A page of a feature that is switched off (Settings, Features) is not opened: `PAGES` in `lib/features.js` says which page is whose. Links to it may stay; hide what only offers it with `has()`.
 - Text 14 px or more, contrast 4.5 to 1 in dark and in light, 44 px to press on a phone, everything by keyboard. A state is never told by colour alone.
 - Short plain words. Not: token, relay, daemon, harness. No price beside a button.
