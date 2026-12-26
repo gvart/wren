@@ -3033,7 +3033,7 @@ export function startWeb(o: WebOptions): Promise<Web> {
   }
   const server = mtls ? createHttpsServer({ key: mtls.key, cert: mtls.cert, ca: mtls.ca, requestCert: true, rejectUnauthorized: true }, handler) : createServer(handler)
   // a paired computer behind a router calls the house and keeps the connection open for it (link.ts)
-  if (fed && !mtls) server.on('upgrade', (req, socket, head) => fed.fed.links.upgrade(req, socket, head))
+  if (fed?.fed.links && !mtls) server.on('upgrade', (req, socket, head) => fed.fed.links.upgrade(req, socket, head))
 
   return new Promise((resolve, reject) => {
     server.once('error', reject)
@@ -3050,7 +3050,7 @@ export function startWeb(o: WebOptions): Promise<Web> {
         close: () => Promise.all([telegram?.close(), starts?.close(), evoflock?.close()]).then(() => new Promise<void>((done) => {
           for (const s of [root, ...sites.values()]) for (const r of s.streams) r.end()
           chat?.close()
-          if (fed) { fed.fed.told = null; fed.fed.links.close() }
+          if (fed) { fed.fed.told = null; fed.fed.links?.close() }
           afar?.close()
           work?.close()
           whiteboards?.close()
