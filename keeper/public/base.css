@@ -14,6 +14,7 @@ a.btn.pri:not(:has(svg),.end),.btn.go{gap:14px;padding-right:8px}a.btn.pri:not(:
 /* one that leads out of here, and the first one in a box over the page, stand back; .bk points back */
 .btn.qt,.dlb:has(>.pri,>.red)>.btn:not(.pri,.red,.btn~.btn){padding:0 16px;background:none;color:var(--t2)}.btn.qt:hover,.dlb:has(>.pri,>.red)>.btn:not(.pri,.red,.btn~.btn):hover{background:var(--tone);color:var(--t1)}
 .btn.bk{padding-left:12px}.btn.bk::before{content:"";flex:none;width:8px;height:8px;margin:0 2px 0 5px;border:solid;border-width:0 0 2px 2px;border-radius:1px;transform:rotate(45deg)}
+.m .btn{max-width:100%;padding-top:4px;padding-bottom:4px;line-height:1.25;white-space:normal}
 .tx{min-height:44px;padding:0;border:0;background:none;color:var(--t1);font:600 15px system-ui,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}.tx:hover{color:var(--t1)}
 /* words to press: a link leads on and has an arrow head, a button does something here and is underlined */
 a.tx:not(:has(svg)):not(p .tx)::after{content:"";flex:none;width:7px;height:7px;margin:1px 2px 0 7px;border:solid var(--t3);border-width:2px 2px 0 0;border-radius:1px;transform:rotate(45deg);transition:translate .2s}.tx:hover::after{translate:3px 0}p .tx,button.tx:not(:has(svg)){text-decoration:underline;text-decoration-color:var(--t3);text-underline-offset:3px}
