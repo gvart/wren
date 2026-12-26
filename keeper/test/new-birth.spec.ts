@@ -137,3 +137,19 @@ for (const [width, height, theme] of [[1440, 900, 'light'], [1000, 760, 'dark'],
     expect(wrong).toEqual([])
   })
 }
+
+test('in a house whose welcome was never finished but where somebody lives, a new one is not refused at the end', async ({ page }) => {
+  let done = false
+  const steps: unknown[] = []
+  await page.route('**/api/setup', async (r) => {
+    if (r.request().method() === 'POST') { steps.push(r.request().postDataJSON()); done = true; return r.fulfill({ json: { ok: true } }) }
+    const response = await r.fetch()
+    await r.fulfill(response.ok() ? { response, json: { ...await response.json(), setupDone: done } } : { response })
+  })
+  await page.route('**/api/creatures', (r) => (r.request().method() !== 'POST' ? r.continue() : done ? r.fulfill({ json: { ok: true, creatureId: 2 } }) : r.fulfill({ status: 409, json: { ok: false, error: 'finish setting up first' } })))
+  await page.route('**/api/connections/creatures/2', (r) => r.fulfill({ json: { ok: true } }))
+  await enter(page, '#/birth/5')
+  await page.getByRole('button', { name: 'Wake it' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/waking up|here/)
+  expect(steps).toEqual([{ step: 'done', data: {} }])
+})

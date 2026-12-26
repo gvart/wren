@@ -12,6 +12,6 @@ import { untouched } from './spend.ts'
 export async function firstStart(ai?: Awaited<ReturnType<typeof openAI>>, site?: string): Promise<Demo & { side: Awaited<ReturnType<typeof freeSide>> }> {
   const at = { dir: '' }, side = await freeSide(good)
   const relay = await startRelay({ get dir() { return at.dir }, port: 0, spend: untouched, host: '127.0.0.1', ...(ai ? { reach: ai.reach } : {}), keyOf: (id, url) => keyReader(at.dir)(id, url) })
-  const house = await demo({ size: 0, ...(site ? { evoflock: { base: site } } : {}), models: (dir) => { at.dir = dir; return { relayPort: relay.port, test: () => ({ bin: fakePi(), timeoutMs: 20_000 }), free: { ...side.options, silentMs: 6000 }, ...(ai ? { plan: ai.at } : {}) } } })
+  const house = await demo({ size: 0, ...(site ? { evoflock: { base: site, every: 50 } } : {}), models: (dir) => { at.dir = dir; return { relayPort: relay.port, test: () => ({ bin: fakePi(), timeoutMs: 20_000 }), free: { ...side.options, silentMs: 6000 }, ...(ai ? { plan: ai.at } : {}) } } })
   return { ...house, side, close: async () => { await house.close(); await relay.close(); await side.close() } }
 }
