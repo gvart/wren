@@ -3,9 +3,9 @@ import { of } from '../lib/api.js'
 import { nameOf } from '../lib/house.js'
 import { band } from '../lib/parts.js'
 import { date, DAY, dayKey, long, midnight, MIN, when } from '../lib/time.js'
-import { did, icon } from '../lib/ui.js'
+import { did, icon, isPhone } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { some, tabs } from './story-parts.js'
+import { around, frame, some, tabs } from './story-parts.js'
 
 const DAYS = 14, MOST = 5
 /** Stands out: never explained, or done for no goal that it told of. What was called fine doesn't. */
@@ -79,20 +79,22 @@ function week(d) {
 }
 
 export default {
-  css: true, every: 30_000,
+  css: true, every: 30_000, around: around('said'),
   load: (cx) => of(cx.id).get(`/saidvsdid?days=${DAYS}&all=1`, cx.signal),
   view(cx) {
     const d = cx.data
     if (!d?.leads) return ''
     const name = nameOf(cx.creature), loud = acts(d.leads.filter(odd)), rest = d.leads.filter((l) => !odd(l)), told = rest.filter((l) => l.level === 'reported'), quiet = rest.filter((l) => l.level !== 'reported'), blind = d.bareHost === false, none = blind && !d.leads.length
-    const head = (t, line) => band({ title: t, line, who: cx.creature, right: tabs(cx, 'said') })
+    /** On a wide window it stands beside Story's own column, on a phone under a band of its own. */
+    const show = (t, line, main, side = '') => (isPhone() ? html`${band({ title: t, line, who: cx.creature, right: tabs(cx, 'said') })}<div class="mainx">${main}${side}</div>`
+      : frame(cx, { at: 'said', main: html`<section class="sdp"><header><h2>${t}</h2><p>${line}</p></header>${main}</section>`, side: side && html`<div class="sdp">${side}</div>` }))
     const unseen = html`<p class="sdn">Evoflock runs in a container here, so it can’t see the computer itself: programs, open doors, installed things and changed files are not written down. What ${name} said, and the tools it used, are in its days.</p>`
-    if (none) return html`${head('Said vs did', `What ${name} did, next to what it said.`)}<div class="mainx">${unseen}<div><a class="btn" href=${cx.href('wake')}>See its days</a></div></div>`
+    if (none) return show('Said vs did', `What ${name} did, next to what it said.`, html`${unseen}<div><a class="btn" href=${cx.href('wake')}>See its days</a></div>`)
     const all = cx.state.more ? loud : loud.slice(0, MOST)
-    return html`${head(!loud.length ? 'Nothing unusual' : loud.length === 1 ? 'One thing stands out' : `${loud.length} things stand out`, loud.length ? 'The rest of the last two weeks was ordinary.' : `What ${name} did and what it said fit together.`)}
-<div class="mainx"><div class="co sdg"><div class="sdl">${blind ? unseen : ''}${loud.length ? all.map((a, i) => card(cx, a, i)) : html`<section class="bx sdq">${icon('check', 34, 2.2)}<div><h2 class="h2">${d.leads.length ? 'All of it was ordinary' : 'It did nothing that could be seen'}</h2><p>${d.leads.length ? `Two weeks, ${some(d.leads.length, 'thing')}${d.truncated ? ' and more' : ''}, nothing you need to look at.` : 'Nothing was written down in the last two weeks.'}</p></div></section>`}
+    return show(!loud.length ? 'Nothing unusual' : loud.length === 1 ? 'One thing stands out' : `${loud.length} things stand out`, loud.length ? 'The rest of the last two weeks was ordinary.' : `What ${name} did and what it said fit together.`,
+      html`<div class="sdl">${blind ? unseen : ''}${loud.length ? all.map((a, i) => card(cx, a, i)) : html`<section class="bx sdq">${icon('check', 34, 2.2)}<div><h2 class="h2">${d.leads.length ? 'All of it was ordinary' : 'It did nothing that could be seen'}</h2><p>${d.leads.length ? `Two weeks, ${some(d.leads.length, 'thing')}${d.truncated ? ' and more' : ''}, nothing you need to look at.` : 'Nothing was written down in the last two weeks.'}</p></div></section>`}
 ${loud.length > MOST ? html`<div><button type="button" class="tx" aria-expanded=${String(!!cx.state.more)} onclick=${() => cx.set({ more: !cx.state.more })}>${cx.state.more ? 'Show only the first' : `Show ${loud.length - MOST} more`}</button></div>` : ''}
-<div>${group(cx, 'quiet', quiet, `${some(quiet.length, 'ordinary thing')} it didn’t mention`)}${group(cx, 'told', told, `${some(told.length, 'thing')} it told of`)}</div></div>
-<aside class="sda">${week(d)}${d.fine?.length ? html`<section><h2 class="lab">What you called fine</h2><ul style="margin-top:4px">${d.fine.map((f) => html`<li key=${f.id} class="rw sdr"><span class="el" data-tip=${f.subject.slice(0, 90)}>${title({ ...f, asleep: false }).replace(/^It (.)/, (_m, c) => c.toUpperCase())}<span class="sm mn el">${nameIn(f)}</span></span><button type="button" class="tx" aria-label=${`Forget: ${nameIn(f)}`} onclick=${() => forget(cx, f)}>Forget</button></li>`)}</ul></section>` : ''}</aside></div></div>`
+<div>${group(cx, 'quiet', quiet, `${some(quiet.length, 'ordinary thing')} it didn’t mention`)}${group(cx, 'told', told, `${some(told.length, 'thing')} it told of`)}</div></div>`,
+      html`<aside class="sda">${week(d)}${d.fine?.length ? html`<section><h2 class="lab">What you called fine</h2><ul style="margin-top:4px">${d.fine.map((f) => html`<li key=${f.id} class="rw sdr"><span class="el" data-tip=${f.subject.slice(0, 90)}>${title({ ...f, asleep: false }).replace(/^It (.)/, (_m, c) => c.toUpperCase())}<span class="sm mn el">${nameIn(f)}</span></span><button type="button" class="tx" aria-label=${`Forget: ${nameIn(f)}`} onclick=${() => forget(cx, f)}>Forget</button></li>`)}</ul></section>` : ''}</aside>`)
   },
 }

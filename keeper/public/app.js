@@ -6,11 +6,11 @@ import { choose, chosen, house, living, nameOf, onHouse, refresh, start, stop, w
 import { has, hiddenBy, onFeatures, saveFeatures, features } from './lib/features.js'
 import { initLook, onLook, size } from './lib/look.js'
 import { initMenu, menuFor } from './lib/menu.js'
-import { arrive, GOO, LAYER, liquid, slide, swap } from './lib/motion.js'
+import { arrive, GOO, keepStill, LAYER, liquid, slide, swap } from './lib/motion.js'
 import { did, icon, initUi, isPhone, keepFocus, say } from './lib/ui.js'
 import { draw, html } from './lib/view.js'
 import { initEdge, showEdge, talkTo } from './edge.js'
-import { framed, inside, keepFrame } from './pages/app-frame.js'
+import { around } from './pages/app-frame.js'
 import { href, moved, read } from './routes.js'
 import { initSearch, searchButton } from './search.js'
 
@@ -93,7 +93,7 @@ function contextOf(p) {
 }
 function paint(p) {
   if (p !== here || !p.el.isConnected) return
-  const { mod, cx } = p, put = (what) => (p.route.frame ? framed(cx, what) : what)
+  const { mod, cx } = p, put = (what) => (mod.around ? mod.around(cx, what) : p.route.frame === 'settings' || p.route.frame === 'own' ? around(cx, what) : what)
   keepFocus(p.el, () => draw(p.el, !p.asked && mod.load ? (p.slow ? put(Wait()) : '') : cx.error && cx.data === null ? put(Broken(cx.error, () => fetchFor(p))) : html`${cx.error || house.offline ? html`<div class="stale" role="status">Evoflock doesn’t answer. This is how it was.<button type="button" class="tx" onclick=${() => { void refresh(); void fetchFor(p) }}>Try again</button></div>` : ''}${mod.view(cx)}`))
   mod.drawn?.(cx)
   longer(cx.el)
@@ -102,8 +102,12 @@ async function fetchFor(p) {
   if (!p.mod.load) { p.asked = true; return paint(p) }
   const n = ++p.n
   try { const d = await p.mod.load(p.cx); if (n !== p.n) return; p.cx.data = d ?? {}; p.cx.error = null } catch (err) { if (err.name === 'AbortError' || err.status === 401 || n !== p.n) return; if (!err.status && !(err instanceof TypeError)) console.error(err); p.cx.error = err }
+  const late = !p.asked && p === here && document.activeElement === p.el
   p.asked = true; paint(p)
+  if (late) focusOn(p.el) // it was slow: now its title is there
 }
+/** Who listens to the page, or goes on by keyboard, begins at its title. */
+function focusOn(el) { const h = el.querySelector('h1') ?? el; h.tabIndex = -1; h.focus({ preventScroll: true }) }
 function close(p) { p.stop.abort(); clearInterval(p.timer); p.mod?.leave?.(p.cx) }
 
 async function open() {
@@ -155,17 +159,16 @@ async function show(p, instead) {
   el.style.visibility = 'hidden'
   dress(p?.route.name, !old)
   $('page').append(el)
-  // the next page of the same frame: its list stays as it is, and the page of before is gone at once
-  const stays = !!old && !!was && !!p?.route.frame && was.route.frame === p.route.frame && was.id === p.id && keepFrame(old, el)
+  // the next page of the same frame: its list or tabs stay as they are, and the page of before is gone at once
+  const stays = !!old && !!was && !!p?.route.frame && was.route.frame === p.route.frame && was.id === p.id && keepStill(old, el)
   if (p) { paint(p); p.mod.enter?.(p.cx) } else draw(el, instead)
   el.scrollTop = (p && scrolled.get(location.hash)) || 0
   document.title = `${p ? [p.route.title, p.route.creature ? nameOf(p.cx.creature) : ''].filter(Boolean).join(', ') : 'Not found'} · Evoflock`
   const bare = p?.route.bare ?? false
   $('menu').hidden = bare
   drawMenu(); showEdge(!bare && p?.route.menu !== 'talk')
-  const h = el.querySelector('h1') ?? el
-  h.tabIndex = -1; el.style.visibility = ''; h.focus({ preventScroll: true })
-  if (stays) { old.remove(); swap(inside(el)) } else if (old) { old.inert = true; await slide(old, el, (p?.route.at ?? 0) >= (was?.route.at ?? 0) ? 1 : -1); old.remove() } else arrive(el)
+  el.style.visibility = ''; focusOn(el)
+  if (stays) { old.remove(); swap(el) } else if (old) { old.inert = true; await slide(old, el, (p?.route.at ?? 0) >= (was?.route.at ?? 0) ? 1 : -1); old.remove() } else arrive(el)
   for (const x of [...$('page').children]) if (x !== $('page').lastElementChild) x.remove()
   if (here === (p ?? null)) dress(p?.route.name, true)
 }

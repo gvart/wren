@@ -418,6 +418,6 @@ test('a setting that is slow or doesn’t come leaves the list where it is', asy
   await expect(page.locator('.stm [role=status]').getByText('Loading')).toBeAttached()
   await expect(page.locator('.stl').getByRole('link')).toHaveCount(6)
   let_()
-  await expect(page.getByRole('heading', { name: 'This page didn’t load' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'This page didn’t load' })).toBeFocused()
   await expect(page.locator('.stl').getByRole('link')).toHaveCount(6)
 })

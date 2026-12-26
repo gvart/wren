@@ -6,7 +6,7 @@ import { clock, date, DAY } from '../lib/time.js'
 import { dialog, icon, isPhone, slider } from '../lib/ui.js'
 import { html } from '../lib/view.js'
 import { called, face, heading, inWords, nowOf } from './family-parts.js'
-import { labPage } from './lab-parts.js'
+import { around, labPage } from './lab-parts.js'
 import { cap, count, longDate } from './mix-parts.js'
 
 const quiet = (p) => p.catch((err) => { if (err.status === 401 || err.name === 'AbortError') throw err; return null })
@@ -72,7 +72,7 @@ ${n ? html`<dl class="lv-num">${[['wakes', n.wakes], ['hours awake', Math.round(
 }
 
 export default {
-  css: true,
+  css: true, around: around('family'),
   async load(cx) {
     const [id, life] = cx.sub, people = (await get('/family', cx.signal)).people
     if (id !== undefined) {

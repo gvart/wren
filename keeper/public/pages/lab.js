@@ -6,7 +6,7 @@ import { jarPic, usd } from '../lib/jar.js'
 import { bar, empty } from '../lib/parts.js'
 import { did, icon, isPhone, pick } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { anew, begin, brainOf, brainPick, brains, coming, glass, head, here, labPage, noBrain, note, paced, turned } from './lab-parts.js'
+import { anew, around, begin, brainOf, brainPick, brains, coming, glass, head, here, labPage, noBrain, note, paced, turned } from './lab-parts.js'
 
 const HOUR = 3_600_000, WANT = 90, JARS = [{ v: 2, name: 'Small', y: 34 }, { v: 5, name: 'Medium', y: 24 }, { v: 10, name: 'Large', y: 10 }]
 /** Generations: as many as the money lasts for; where nothing costs money, so many. */
@@ -19,7 +19,7 @@ const kidName = (k) => (k.round ? `No. ${k.n}` : k.name ?? 'No name')
 const looks = (r, k, w, o = {}) => { const c = k.round ? null : byId(r.who[k.n]?.parents[0]?.creature); return creature(c ?? { id: 20 + k.n, alive: true, lifeId: 1 }, w, { awake: false, ...o }) }
 
 export default {
-  css: true, every: 1500, turn: turned,
+  css: true, around: around('lab'), every: 1500, turn: turned,
   load: (cx) => paced(cx, async () => {
     const isNew = cx.sub[0] === 'new', [{ runs, tests }, models] = await Promise.all([get('/trials', cx.signal), cx.data?.models ?? brains(cx.signal)])
     const breeds = newest(runs.filter((r) => r.kind === 'breed')), plans = newest(runs.filter((r) => r.kind === 'plan')), writes = runs.filter((r) => r.kind === 'write')

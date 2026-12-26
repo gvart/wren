@@ -1,5 +1,5 @@
 /* What the five pages of Versions share: the head, what changed, the line, the chosen moment. */
-.vs-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 22px var(--side) 0 }
+.vs-head { flex: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 24px; padding: 22px var(--side) 0 }
 .vs-head > div { flex: 1 1 320px; min-width: 0 } .vs-head h1 { font-size: 32px; font-weight: 650; letter-spacing: -.025em; line-height: 1.1; overflow-wrap: anywhere } .vs-head p { margin-top: 5px; font-size: 19px; line-height: 1.35; color: var(--t2) }
 .vs-tabs { padding: 12px var(--side) 0 } .m .vs-tabs .sg { gap: 0; flex-wrap: wrap; border-radius: 26px } .m .vs-tabs .ch { padding: 0 9px }
 .vs-more { padding: 6px var(--side) 0 } .vs-help { gap: 7px } .tx > .ic { flex: none }

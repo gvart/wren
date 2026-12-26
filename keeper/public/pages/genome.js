@@ -11,7 +11,7 @@ import { icon, isPhone } from '../lib/ui.js'
 import { html } from '../lib/view.js'
 import { bringView, giveView } from './genome-card.js'
 import { toolsView, WITH } from './genome-tools.js'
-import { bodyWords, corners, cut, head, isHere, nature, natureWords, over, quiet, sure } from './versions-parts.js'
+import { around, bodyWords, corners, cut, head, isHere, nature, natureWords, over, quiet, sure } from './versions-parts.js'
 
 const LOOKS = { look: ['Look', 'It grows into what it does.'], nature: ['Nature', 'Sleep moves each side a little, never much in one night.'], voice: ['Voice', 'How it speaks, in a few lines of its own.'], self: ['Who it is', 'It writes this itself, and writes it again when it changes.'], beliefs: ['Beliefs', 'What it holds to be true, the surest first.'], skills: ['What it can do', 'What it learned to do, the surest first.'], dreams: ['Dreams', 'Its goals, and the questions that it carries.'], memories: ['Memories', 'What it went through, the clearest first.'] }
 const STAYS = { secret: 'Stays here: it holds something secret', folder: 'Stays here: it names a folder or a machine', name: 'Stays here: it names somebody' }
@@ -44,7 +44,7 @@ ${g.items.length ? html`<h3 class="lab">${g.gene === 'nature' ? 'What it likes' 
 
 const tabOf = (cx) => (['give', 'tools', 'bring'].includes(cx.sub[0]) ? cx.sub[0] : 'genes')
 export default {
-  css: true,
+  css: true, around,
   async load(cx) {
     if (cx.creature && !cx.creature.alive) return {}
     const c = of(cx.id), v = cx.sub[0] === 'give' && cx.sub[1]

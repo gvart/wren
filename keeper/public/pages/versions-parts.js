@@ -16,11 +16,13 @@ export const isHere = (id) => !String(id).includes(':')
 const TABS = [['versions', 'Line'], ['body', 'Body'], ['genome', 'Genes'], ['compare', 'Compare'], ['checkup', 'Check-up']]
 /** The head of the five pages. */
 export function head(cx, line, { title = `${nameOf(cx.creature)}’s versions`, more = '' } = {}) {
-  const tabs = views(TABS.filter(([p]) => p !== 'checkup' || isHere(cx.id)).map(([p, name]) => ({ name, to: cx.href(p), on: cx.route.name === p })), 'Versions')
+  const tabs = views(TABS.filter(([p]) => p !== 'checkup' || isHere(cx.id)).map(([p, name]) => ({ name, to: cx.href(p), on: cx.route.name === p })), 'Versions', true)
   return isPhone() ? html`${band({ title, line, who: cx.creature })}<div class="vs-tabs">${tabs}</div>${more ? html`<div class="vs-more">${more}</div>` : ''}`
-    : html`<header class="vs-head"><div><h1>${title}</h1><p class="sf">${line}</p></div>${more}${tabs}</header>`
+    : html`<header class="vs-head"><div><h1 data-still>${title}</h1><p class="sf">${line}</p></div>${more}${tabs}</header>`
 }
 
+/** What stands around one of them that is on its way (see app.js). */
+export const around = (cx, body) => html`${head(cx, '')}<div class="mainx vs-main">${body}</div>`
 /** For a creature whose life is over: nothing of it can change any more. */
 export const over = (cx) => html`${head(cx, 'Its life is over.')}${empty('Its versions went with it', 'You can look back at its life, and grow someone new from how it was at the end.', html`<a class="btn pri" href=${cx.href('lives')}>Look back</a>`)}`
 /** Five sides of a nature: now, and what it is held against. `was`: null when it wasn't written down. */

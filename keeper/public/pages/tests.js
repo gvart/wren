@@ -7,7 +7,7 @@ import { empty } from '../lib/parts.js'
 import { date } from '../lib/time.js'
 import { ask, dialog, did, icon, isPhone, pick, say } from '../lib/ui.js'
 import { html } from '../lib/view.js'
-import { begin, brainOf, brainPick, brains, chips, head, here, labPage, lamps, noBrain, note } from './lab-parts.js'
+import { around, begin, brainOf, brainPick, brains, chips, head, here, labPage, lamps, noBrain, note } from './lab-parts.js'
 import { whos } from './who-pick.js'
 
 const GOOD = 80, WIDE = 6
@@ -38,7 +38,7 @@ const level = (c) => (c.points >= GOOD ? 'y' : c.points < 50 ? 'n' : 'm')
 const says = (row, t) => { const c = row.cells[t.id]; return `${row.name}, ${row.line}, ${t.name}: ${c ? `${c.points} of 100` : 'not asked yet'}` }
 
 export default {
-  css: true, every: 4000,
+  css: true, around: around('tests'), every: 4000,
   async load(cx) {
     const had = cx.data?.full ?? new Map(), [{ runs, tests }, models, shown] = await Promise.all([get('/trials', cx.signal), cx.data?.models ?? brains(cx.signal), cx.data?.shown ?? get('/trials/progress', cx.signal).catch(() => null)])
     const mine = runs.filter((r) => r.kind === 'test').sort((a, b) => b.at - a.at)
