@@ -153,6 +153,6 @@ export default {
     const tab = tabOf(cx), { grid: g, roles, log } = cx.data, edits = tab === 'helpers' && (cx.sub[1] === 'new' || cx.sub[2] === 'all')
     const right = tab === 'grid' ? html`<p class="ackey">${TRI.map((k) => html`<span class=${`s-${k}`} key=${k}>${pic(PICS[k], 18)}${k === 'ask' ? 'Asks you first' : WORD[k]}</span>`)}</p>` : tab === 'helpers' && !edits ? helperButtons(cx) : ''
     const body = tab === 'grid' ? (g ? theGrid(cx) : waiting()) : tab === 'log' ? (log ? helperLog(cx) : waiting()) : !roles ? waiting() : edits ? editHelper(cx) : helpers(cx)
-    return frame(cx, { wide: true, title: 'Access', line: 'Who may do what, and who looks after the others while you are away.', body: html`<div class="act0">${views(TABS.map(([k, name, sub]) => ({ name, to: cx.href('access', { sub }), on: k === tab })), 'Part of Access')}<span class="tg">${right}</span></div>${body}` })
+    return frame(cx, { title: 'Access', line: 'Who may do what, and who looks after the others while you are away.', body: html`<div class="act0">${views(TABS.map(([k, name, sub]) => ({ name, to: cx.href('access', { sub }), on: k === tab })), 'Part of Access')}<span class="tg">${right}</span></div>${body}` })
   },
 }
