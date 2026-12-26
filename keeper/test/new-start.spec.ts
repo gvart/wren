@@ -1,6 +1,7 @@
 // The welcome of the new look: the film, five questions, connecting an AI, and that the first one wakes with what was answered.
 import { expect, test, type Page } from '@playwright/test'
 import { DEMO_PASSWORD } from './fixtures/demo.ts'
+import { evoflock } from './fixtures/evoflock.ts'
 import { firstStart } from './fixtures/first-start.ts'
 import { sideways, small, weak } from './fixtures/look-checks.ts'
 
@@ -219,4 +220,93 @@ test('the film can be skipped, and what was answered is there after loading agai
   expect(await page.evaluate(() => sessionStorage.getItem('startAnswers'))).not.toContain('pass')
   await to(page, '#/start')
   await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0)
+})
+
+test('until it is finished every address leads back to the welcome, and nothing around it leads out', async ({ page }) => {
+  const wrong = await enter(page, '#/account')
+  for (const hash of ['#/models', '#/birth', '#/c/1', '#/settings', '#/nowhere', '#/agent/@ada-l/marlow']) {
+    await to(page, hash)
+    await expect(page, hash).toHaveURL(/#\/start$/)
+    await expect(page.locator('#menu'), hash).toBeHidden()
+  }
+  // the guide and a backup are open, without the menu, and lead back
+  await to(page, '#/guide')
+  await expect(page.getByRole('navigation', { name: 'Chapters' })).toBeVisible()
+  await expect(page.locator('#menu')).toBeHidden()
+  await page.keyboard.press('Control+k')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Close' }).click()
+  await expect(page).toHaveURL(/#\/start$/)
+  await to(page, '#/arrive')
+  await title(page, 'Start from a backup')
+  await expect(page.locator('#menu')).toBeHidden()
+  expect(wrong).toEqual([])
+})
+
+test('an agent that was opened from evoflock.com before the welcome is offered after it', async ({ page }) => {
+  await page.route('**/api/models', (r) => r.fulfill({ json: { models: [{ id: 'a1', name: 'Home server', provider: 'local', modelId: 'x', test: { at: 1, answered: true, tools: true }, money: null, usedBy: [] }] } }))
+  await page.route('**/api/creatures', (r) => (r.request().method() === 'POST' ? r.fulfill({ json: { ok: true, creatureId: 2 } }) : r.continue()))
+  await enter(page, '#/agent/@ada-l/marlow')
+  await expect(page).toHaveURL(/#\/start$/)
+  await to(page, '#/start/5')
+  await press(page, 'Wake Robin')
+  await expect(page.getByRole('link', { name: /^See what you opened/ })).toHaveAttribute('href', '#/agent/@ada-l/marlow')
+  await page.getByRole('link', { name: /^See what you opened/ }).click()
+  await expect(page).toHaveURL(/#\/agent\/@ada-l\/marlow$/)
+  await expect(page.locator('#menu')).toBeVisible()
+})
+
+for (const [width, height, theme] of [[1440, 900, 'dark'], [1440, 900, 'light'], [390, 844, 'light'], [320, 640, 'dark']] as const) test(`with an account: signing in without leaving the welcome, ${width} wide, ${theme}`, async ({ page }) => {
+  const hub = await evoflock()
+  await house.close()
+  house = await firstStart(undefined, hub.base)
+  const looks = async (name: string) => {
+    await page.waitForTimeout(700)
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}-${theme}.png` })
+    expect(await sideways(page), name).toBe(false)
+    if (width < 960) await expect.poll(() => small(page), name).toEqual([])
+  }
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const wrong = await enter(page, '#/start', { width, height, theme })
+    await expect(begin(page)).toBeVisible()
+    await looks('welcome')
+    await page.getByRole('link', { name: 'I have an account' }).click()
+    await title(page, 'Welcome back')
+    const open = page.getByRole('link', { name: /^Open 127/ })
+    await expect(open).toHaveAttribute('href', /\/link\?code=ABCD-EFG\d$/)
+    await expect(page.locator('#menu')).toBeHidden()
+    await looks('code')
+    // no after all: why, and another try
+    hub.answer((await page.locator('.fcd').textContent())!, 'no')
+    await expect(page.getByText(/^You said no on/)).toBeVisible()
+    await looks('no')
+    await press(page, 'Get a new code')
+    await expect(open).toBeVisible()
+    await press(page, 'Make one')
+    await expect(page.getByRole('heading', { level: 1, name: 'Make an account' })).toBeVisible()
+    await expect(open).toHaveAttribute('href', /&new=1$/)
+    // whoever goes back calls the code off
+    const off = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith('/api/evoflock/login'))
+    await page.getByRole('link', { name: 'Back' }).click()
+    await off
+    await expect(begin(page)).toBeVisible()
+    await page.getByRole('link', { name: 'I have an account' }).click()
+    await expect(open).toBeVisible()
+    hub.answer((await page.locator('.fcd').textContent())!, 'yes')
+    await title(page, 'Hello, @vera-v')
+    await looks('hello')
+    await page.getByRole('link', { name: 'Go on' }).click()
+    await title(page, 'What do you want to do?')
+    expect(wrong).toEqual([])
+  } finally { await hub.close() }
+})
+
+test('evoflock.com can be away: it says so, and the welcome goes on without', async ({ page }) => {
+  await page.route('**/api/evoflock/login', (r) => r.fulfill({ status: 502, json: { ok: false, error: 'evoflock.com can’t be reached from the computer this runs on.' } }))
+  await enter(page, '#/start/account')
+  await expect(page.getByText(/can’t be reached from the computer/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await page.getByRole('link', { name: 'go on without' }).click()
+  await title(page, 'What do you want to do?')
 })

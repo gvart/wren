@@ -56,7 +56,7 @@ paired computer itself 8093 is the door for that, for that computer alone.
 
 ## A backup, and another computer
 
-Settings, Environments, Backup saves the whole house to one encrypted file, and a new house starts from it with "I have a backup" on its first page:
+Settings, Environments, Backup saves the whole house to one encrypted file, and a new house starts from it with "Start from a backup" on its first page:
 [what is in it](reference.md#a-backup-and-moving-house). Install the new house as above, open it, and choose that instead of "Begin".
 
 Updates after a move need nothing special with the command above or the app. Two other ways have to be told, see below.
