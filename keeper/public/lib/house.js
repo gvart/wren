@@ -11,6 +11,8 @@ export const house = {
   /** GET /api/needs: what waits for the person */ needs: null,
   /** GET /api/jobs, in short: how many results were not looked at. What waits for an answer is in the Inbox */ freshJobs: 0,
   /** training or an experiment that waits for a decision */ labWaits: 0,
+  /** GET /api/setup */ setup: null,
+  /** the address of an agent on evoflock.com that was opened before the welcome was finished */ meant: null,
   loaded: false, offline: false,
 }
 const listeners = new Set()
@@ -20,6 +22,8 @@ const tell = () => { for (const fn of listeners) fn(house) }
 export const nameOf = (c) => c?.name ?? (c ? `Agent ${c.id}` : '')
 export const byId = (id) => [...house.creatures, ...house.copies].find((c) => String(c.id) === String(id)) ?? null
 export const chosen = () => byId(house.chosen) ?? house.creatures.find((c) => c.alive) ?? house.creatures[0] ?? null
+/** The welcome was never finished and nobody lives here: until then the server wakes nobody, so no other page is of use. */
+export const unset = () => house.setup?.setupDone === false && !house.creatures.some((c) => c.alive || c.birth)
 export const living = () => house.creatures.filter((c) => c.alive)
 
 /** Whether a word wakes it now. Outside of its sleep it does, however long it wanted to rest. */

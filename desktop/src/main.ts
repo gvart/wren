@@ -86,8 +86,16 @@ function changed(): void {
 
 // ---------------------------------------------------------------- windows
 const own = { preload: PRELOAD, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
+/** A window has one size, as a program does: no zoom by keys, menu or pinch. A size chosen in an older version was kept for
+ *  the address, so it is taken back whenever a page opens. The whiteboard zooms by itself: it gets the wheel and the pinch. */
+function oneSize(w: BrowserWindow): void {
+  const wc = w.webContents
+  wc.on('did-navigate', () => { wc.setZoomLevel(0) })
+  wc.on('did-finish-load', () => { wc.setZoomLevel(0); wc.setVisualZoomLevelLimits(1, 1).catch(() => { /* the page is gone already */ }) })
+}
 /** The app's own pages never go anywhere else. */
 function ownPage(w: BrowserWindow, page: string, hash = ''): BrowserWindow {
+  oneSize(w)
   w.webContents.on('will-navigate', (e) => e.preventDefault())
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   void w.loadFile(join(ROOT, 'ui', page), hash ? { hash } : {})
@@ -104,6 +112,7 @@ function makeMain(): BrowserWindow {
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0C0F14' : '#F7F6F2', icon: ICON,
     webPreferences: { ...own, session: net },
   })
+  oneSize(w)
   w.webContents.on('will-navigate', (e) => {
     if (sameOrigin(e.url, settings.now.origin)) return
     e.preventDefault()
@@ -532,7 +541,7 @@ function appMenu(): Menu {
     {
       label: 'View', submenu: [
         { label: 'Back', accelerator: MAC ? 'Command+[' : 'Alt+Left', click: () => { const h = main?.webContents.navigationHistory; if (main?.isFocused() && h?.canGoBack()) h.goBack() } },
-        { role: 'reload' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' },
+        { role: 'reload' }, { type: 'separator' }, { role: 'togglefullscreen' },
       ],
     },
     { role: 'windowMenu' },

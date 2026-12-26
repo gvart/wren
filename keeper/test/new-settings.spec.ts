@@ -429,3 +429,48 @@ test('a hundred environments: found by typing when an agent is started, and a li
   await expect(page.getByText('No environment fits that.')).toBeVisible()
   expect(wrong).toEqual([])
 })
+
+test('from one setting to the next only what is inside changes: the list keeps its place, and nothing slides over the window', async ({ page }) => {
+  const wrong = await enter(page, '#/models')
+  const list = page.locator('.stl')
+  await page.waitForTimeout(700) // the first page of all comes up piece by piece
+  /** Presses a link and tells, from each picture until it is quiet, how many pages there were and where the frame stood. */
+  const go = async (press: () => Promise<void>, frame: string) => {
+    await page.evaluate((f) => {
+      const w = window as unknown as { seen: Set<string>; el: Element | null }
+      w.seen = new Set(); w.el = document.querySelector(f)
+      const until = performance.now() + 700
+      const look = () => { const r = document.querySelector(f)?.getBoundingClientRect(); w.seen.add([document.querySelectorAll('#page > .body').length, Math.round(r?.x ?? -1), Math.round(r?.y ?? -1)].join(' ')); if (performance.now() < until) requestAnimationFrame(look) }
+      look()
+    }, frame)
+    await press()
+    await page.waitForTimeout(800)
+    return page.evaluate((f) => { const w = window as unknown as { seen: Set<string>; el: Element | null }; return { seen: [...w.seen], same: w.el === document.querySelector(f) } }, frame)
+  }
+  for (const [name, title] of [['Connections', 'What they can reach'], ['Access', 'Access'], ['Environments', 'Environments'], ['Costs and safety', 'Costs and safety'], ['This app', 'This app'], ['Models', '']] as const) {
+    const r = await go(() => list.getByRole('link', { name }).click(), '.stl')
+    expect(r.seen, name).toHaveLength(1)
+    expect(r.same, name).toBe(true)
+    await expect(list.locator('[aria-current]')).toHaveText(new RegExp(name))
+    if (title) await expect(page.getByRole('heading', { level: 1, name: title })).toBeFocused()
+  }
+  // the three settings of one agent: their tabs stand still
+  await page.evaluate(() => { location.hash = '#/c/1/limits' })
+  await expect(page.getByRole('heading', { level: 1, name: 'Alba’s day' })).toBeVisible()
+  await page.waitForTimeout(700)
+  expect((await go(() => page.locator('#page nav.sg').getByRole('link', { name: 'Pause or end' }).click(), '#page .body > .stf')).seen).toHaveLength(1)
+  expect(wrong).toEqual([])
+})
+
+test('a setting that is slow or doesn’t come leaves the list where it is', async ({ page }) => {
+  await enter(page, '#/models')
+  let let_ = () => {}
+  const held = new Promise<void>((r) => { let_ = r })
+  await page.route('**/api/connections', async (r) => { await held; await r.fulfill({ status: 500, json: { error: 'It broke.' } }) })
+  await page.locator('.stl').getByRole('link', { name: 'Connections' }).click()
+  await expect(page.locator('.stm [role=status]').getByText('Loading')).toBeAttached()
+  await expect(page.locator('.stl').getByRole('link')).toHaveCount(6)
+  let_()
+  await expect(page.getByRole('heading', { name: 'This page didn’t load' })).toBeVisible()
+  await expect(page.locator('.stl').getByRole('link')).toHaveCount(6)
+})

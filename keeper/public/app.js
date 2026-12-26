@@ -2,14 +2,15 @@
 import { get, onSignedOut } from './lib/api.js'
 import { loadChat, onChat, roomWith, startChat, stopChat, unread } from './lib/chat.js'
 import { creature } from './lib/creature.js'
-import { choose, chosen, house, living, nameOf, onHouse, refresh, start, stop, waitsIn } from './lib/house.js'
+import { choose, chosen, house, living, nameOf, onHouse, refresh, start, stop, unset, waitsIn } from './lib/house.js'
 import { has, hiddenBy, onFeatures, saveFeatures, features } from './lib/features.js'
 import { initLook, onLook, size } from './lib/look.js'
 import { initMenu, menuFor } from './lib/menu.js'
-import { arrive, GOO, LAYER, liquid, slide } from './lib/motion.js'
+import { arrive, GOO, LAYER, liquid, slide, swap } from './lib/motion.js'
 import { did, icon, initUi, isPhone, keepFocus, say } from './lib/ui.js'
 import { draw, html } from './lib/view.js'
 import { initEdge, showEdge, talkTo } from './edge.js'
+import { framed, inside, keepFrame } from './pages/app-frame.js'
 import { href, moved, read } from './routes.js'
 import { initSearch, searchButton } from './search.js'
 
@@ -17,6 +18,10 @@ const $ = (id) => document.getElementById(id)
 let offAt = '' // the address, when it is of a page whose feature is switched off
 let here = null // the page that is open: {route, id, sub, mod, el, cx}
 let liquids = null
+// what can be opened before the welcome is finished: these lead back to it
+const BEFORE = ['start', 'arrive', 'guide']
+/** Whether the page that is open stands alone, without the menu, the search and the chat. */
+const bare = () => !!here && (here.route.bare || unset())
 
 // ---- the menu: the same places whether one lives here or forty. With one, the first is that one
 const newMark = (n, on) => (n && !on ? html`<span class="newn"><span class="vh">, </span>${n} new</span>` : '')
@@ -92,8 +97,8 @@ function contextOf(p) {
 }
 function paint(p) {
   if (p !== here || !p.el.isConnected) return
-  const { mod, cx } = p
-  keepFocus(p.el, () => draw(p.el, !p.asked && mod.load ? (p.slow ? Wait() : '') : cx.error && cx.data === null ? Broken(cx.error, () => fetchFor(p)) : html`${cx.error || house.offline ? html`<div class="stale" role="status">Evoflock doesn’t answer. This is how it was.<button type="button" class="tx" onclick=${() => { void refresh(); void fetchFor(p) }}>Try again</button></div>` : ''}${mod.view(cx)}`))
+  const { mod, cx } = p, put = (what) => (p.route.frame ? framed(cx, what) : what)
+  keepFocus(p.el, () => draw(p.el, !p.asked && mod.load ? (p.slow ? put(Wait()) : '') : cx.error && cx.data === null ? put(Broken(cx.error, () => fetchFor(p))) : html`${cx.error || house.offline ? html`<div class="stale" role="status">Evoflock doesn’t answer. This is how it was.<button type="button" class="tx" onclick=${() => { void refresh(); void fetchFor(p) }}>Try again</button></div>` : ''}${mod.view(cx)}`))
   mod.drawn?.(cx)
   longer(cx.el)
 }
@@ -108,6 +113,11 @@ function close(p) { p.stop.abort(); clearInterval(p.timer); p.mod?.leave?.(p.cx)
 async function open() {
   const to = read(location.hash), n = ++turn, wasOff = offAt
   offAt = ''
+  if (unset() && !BEFORE.includes(to?.page?.name)) {
+    // a link from evoflock.com is offered again once somebody lives here
+    if (['agent', 'pair'].includes(to?.page?.name)) house.meant = location.hash
+    return location.replace(href('start'))
+  }
   if (!to) {
     const at = moved(location.hash)
     if (!at) return show(null, None('There is no such page', '#/', 'Go home'))
@@ -118,7 +128,6 @@ async function open() {
   }
   if (!to.page) {
     const c = chosen()
-    if (house.setup && !house.setup.setupDone && !house.creatures.some((x) => x.alive || x.birth)) return location.replace(href('start'))
     // a place where one may live is in the list before anybody does
     return location.replace(size() === 'lab' ? href('agents') : c && (c.state !== 'empty' || c.birth) ? href('home', { c: c.id }) : href('birth'))
   }
@@ -154,15 +163,16 @@ async function show(p, instead) {
   el.style.visibility = 'hidden'
   dress(p?.route.name, !old)
   $('page').append(el)
+  // the next page of the same frame: its list stays as it is, and the page of before is gone at once
+  const stays = !!old && !!was && !!p?.route.frame && was.route.frame === p.route.frame && was.id === p.id && keepFrame(old, el)
   if (p) { paint(p); p.mod.enter?.(p.cx) } else draw(el, instead)
   el.scrollTop = (p && scrolled.get(location.hash)) || 0
   document.title = `${p ? [p.route.title, p.route.creature ? nameOf(p.cx.creature) : ''].filter(Boolean).join(', ') : 'Not found'} · Evoflock`
-  const bare = p?.route.bare ?? false
-  $('menu').hidden = bare
-  drawMenu(); showEdge(!bare && p?.route.menu !== 'talk')
+  $('menu').hidden = bare()
+  drawMenu(); showEdge(!bare() && p?.route.menu !== 'talk')
   const h = el.querySelector('h1') ?? el
   h.tabIndex = -1; el.style.visibility = ''; h.focus({ preventScroll: true })
-  if (old) { old.inert = true; await slide(old, el, (p?.route.at ?? 0) >= (was?.route.at ?? 0) ? 1 : -1); old.remove() } else arrive(el)
+  if (stays) { old.remove(); swap(inside(el)) } else if (old) { old.inert = true; await slide(old, el, (p?.route.at ?? 0) >= (was?.route.at ?? 0) ? 1 : -1); old.remove() } else arrive(el)
   for (const x of [...$('page').children]) if (x !== $('page').lastElementChild) x.remove()
   if (here === (p ?? null)) dress(p?.route.name, true)
 }
@@ -201,10 +211,10 @@ function begin() {
   onChat(drawMenu)
   // a page that was hidden opens when its feature is switched on, and one that is open closes when it is switched off
   onFeatures(() => { drawMenu(); if (here ? hiddenBy(here.route.name) : offAt) void open(); else if (here) paint(here) })
-  onLook(() => { drawMenu(); showEdge(here?.route.menu !== 'talk' && !here?.route.bare); if (here) paint(here) })
+  onLook(() => { drawMenu(); showEdge(here?.route.menu !== 'talk' && !bare()); if (here) paint(here) })
   let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => here && paint(here), 120) })
   addEventListener('hashchange', () => { if (signedIn) void open() })
-  initSearch(() => signedIn && !here?.route.bare)
+  initSearch(() => signedIn && !bare())
   onSignedOut(() => { if (signedIn || $('in').hidden) signIn(signedIn ? 'Please sign in again.' : '') })
   setInterval(() => { if (signedIn && Math.random() < 0.5) liquids?.drop() }, 25_000)
   enter().catch((err) => { if (err.status !== 401) { $('in').hidden = false; draw($('in'), Broken(err, () => location.reload())) } })
