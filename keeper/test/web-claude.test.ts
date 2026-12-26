@@ -49,6 +49,22 @@ test('claude status, a pasted token or key, a re-check, the guided sign-in and d
   } finally { await w.close() }
 })
 
+test('one that could not log in is woken once it is signed in, and no other', async () => {
+  const { w, post } = await world()
+  const woken = () => w.sent.filter((c) => c.do === 'wake-now').length
+  try {
+    await post('/api/claude/login/code', { loginId: 'abc', code: 'CODE#x' })
+    assert.equal(woken(), 0)
+    w.log.append({ at: w.now.t, wakeId: null, source: 'creature', type: 'decision', payload: { decision: 'cant-think', reason: '' } })
+    await post('/api/claude/check', {})
+    assert.equal(woken(), 0, 'only a sign-in wakes it')
+    await post('/api/claude/login/code', { loginId: 'abc', code: 'CODE#x' })
+    assert.equal(woken(), 1)
+    await post('/api/claude/token', { kind: 'subscription', secret: TOKEN })
+    assert.equal(woken(), 2)
+  } finally { await w.close() }
+})
+
 test('claude endpoints need the session, POST, json and the same origin', async () => {
   const { w, post } = await world()
   try {

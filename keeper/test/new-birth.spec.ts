@@ -70,6 +70,8 @@ test('five questions, and it is born with what was answered', async ({ page }) =
   expect([(await asks).url().split('/api')[1], (await asks).postDataJSON()]).toEqual(['/connections/creatures/2', { asks: false }])
   await expect(page.getByRole('status')).toBeVisible()
   await expect(page.locator('#page [role=alert]')).toHaveCount(0)
+  // it thinks with a Claude plan, which it signs in to for itself
+  await expect(page.getByRole('link', { name: 'Sign it in with Claude' })).toHaveAttribute('href', /#\/models\/new\/claude\/2$/)
   await page.getByRole('link', { name: /^Go to/ }).click()
   await expect(page).toHaveURL(/#\/c\/2$/)
   expect(wrong).toEqual([])

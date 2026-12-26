@@ -1090,6 +1090,14 @@ function makeSite(o: SiteOptions) {
     if (!r.ok) return json(res, 400, { ok: false, error: r.error ?? 'the helper failed' })
     if (c.do === 'claude-login') return json(res, 200, { ok: true, url: r.url, loginId: r.loginId })
     if (r.claude) claudeSeen = r.claude
+    // one whose login was refused stays asleep until somebody wakes it, also when it has a login now
+    if ((c.do === 'claude-use' || c.do === 'claude-code') && r.claude?.state === 'connected') {
+      watch.refresh()
+      if (!pausedNow() && watch.alerts().some((a) => a.kind === 'login')) {
+        const w = await ask({ do: 'wake-now' })
+        if (!w.ok) console.error('web: waking it after its sign-in:', w.error)
+      }
+    }
     return json(res, 200, { ...claudeView(r.claude ?? null) })
   }
   // ---- models: a key goes to the helper and never comes back; only the fields named here are passed on
